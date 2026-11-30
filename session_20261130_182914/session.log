@@ -42,3 +42,36 @@ aime25 {'path': 'MathArena/aime_2025', 'config': None, 'split': 'train'}: 30 que
 [baseline] 850/1920  elapsed 6.8 min  eta 8.5 min  125.6 req/min  4053 out tok/s
 [loop] 550/1920  elapsed 7.0 min  eta 17.4 min  78.7 req/min  2912 out tok/s
 [baseline] 900/1920  elapsed 7.1 min  eta 8.1 min  125.9 req/min  4073 out tok/s
+[baseline] 950/1920  elapsed 7.6 min  eta 7.8 min  124.5 req/min  4032 out tok/s
+[loop] 600/1920  elapsed 7.8 min  eta 17.1 min  77.4 req/min  2929 out tok/s
+[baseline] 1000/1920  elapsed 8.0 min  eta 7.3 min  125.2 req/min  4063 out tok/s
+[loop] 650/1920  elapsed 8.2 min  eta 16.1 min  79.0 req/min  3039 out tok/s
+[baseline] 1050/1920  elapsed 8.3 min  eta 6.9 min  126.6 req/min  4137 out tok/s
+[baseline] 1100/1920  elapsed 8.7 min  eta 6.5 min  126.9 req/min  4190 out tok/s
+[loop] 700/1920  elapsed 8.9 min  eta 15.5 min  78.8 req/min  3041 out tok/s
+[baseline] 1150/1920  elapsed 9.0 min  eta 6.0 min  127.7 req/min  4245 out tok/s
+[baseline] 1200/1920  elapsed 9.4 min  eta 5.6 min  127.8 req/min  4259 out tok/s
+[loop] 750/1920  elapsed 9.5 min  eta 14.8 min  78.8 req/min  3115 out tok/s
+[baseline] 1250/1920  elapsed 9.6 min  eta 5.2 min  129.6 req/min  4317 out tok/s
+[baseline] 1300/1920  elapsed 10.0 min  eta 4.8 min  130.4 req/min  4341 out tok/s
+[18:40:26 +11m] report: reports/aime25_low_s64.md
+tar: session_20261130_182914/servers/aime25_low_s64_loop_gpu1.log: file changed as we read it
+tar: session_20261130_182914/runs/aime25_low_s64/baseline/samples.jsonl: file changed as we read it
+du: cannot access '/data/shuwang21/home/sglang-loop/results/gptoss_sessions/session_20261130_182914.tar.gz': No such file or directory
+[18:40:27 +11m] packed -> /data/shuwang21/home/sglang-loop/results/gptoss_sessions/session_20261130_182914.tar.gz ()
+[loop] 800/1920  elapsed 10.1 min  eta 14.1 min  79.3 req/min  3173 out tok/s
+[baseline] 1350/1920  elapsed 10.4 min  eta 4.4 min  129.8 req/min  4317 out tok/s
+[loop] 850/1920  elapsed 10.7 min  eta 13.5 min  79.2 req/min  3209 out tok/s
+[baseline] 1400/1920  elapsed 10.8 min  eta 4.0 min  129.3 req/min  4307 out tok/s
+[baseline] 1450/1920  elapsed 11.2 min  eta 3.6 min  129.8 req/min  4318 out tok/s
+[loop] 900/1920  elapsed 11.3 min  eta 12.9 min  79.4 req/min  3264 out tok/s
+[baseline] 1500/1920  elapsed 11.5 min  eta 3.2 min  130.2 req/min  4336 out tok/s
+[loop] 950/1920  elapsed 11.8 min  eta 12.1 min  80.5 req/min  3339 out tok/s
+[baseline] 1550/1920  elapsed 11.9 min  eta 2.8 min  130.5 req/min  4363 out tok/s
+[baseline] 1600/1920  elapsed 12.2 min  eta 2.4 min  130.8 req/min  4377 out tok/s
+[loop] 1000/1920  elapsed 12.4 min  eta 11.4 min  80.8 req/min  3396 out tok/s
+[baseline] 1650/1920  elapsed 12.6 min  eta 2.1 min  131.4 req/min  4429 out tok/s
+[baseline] 1700/1920  elapsed 12.9 min  eta 1.7 min  132.2 req/min  4455 out tok/s
+[loop] 1050/1920  elapsed 12.9 min  eta 10.7 min  81.4 req/min  3468 out tok/s
+[baseline] 1750/1920  elapsed 13.2 min  eta 1.3 min  132.2 req/min  4464 out tok/s
+[loop] 1100/1920  elapsed 13.5 min  eta 10.1 min  81.5 req/min  3503 out tok/s
