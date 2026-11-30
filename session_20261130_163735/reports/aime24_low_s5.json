@@ -1,0 +1,68 @@
+{
+  "baseline": {
+    "per_seed": {
+      "0": 0.4666666666666667,
+      "1": 0.5,
+      "2": 0.36666666666666664,
+      "3": 0.4666666666666667,
+      "4": 0.4666666666666667
+    },
+    "mean": 0.4533333333333333,
+    "std": 0.050552502960343686,
+    "n_rows": 150,
+    "errors": 0,
+    "completion_tokens": 1963.8666666666666,
+    "reasoning_chars": 3782.3933333333334,
+    "reasoning_tokens": 1349.6066666666666,
+    "truncation_rate": 0.0,
+    "extraction_failure_rate": 0.006666666666666667
+  },
+  "loop": {
+    "per_seed": {
+      "0": 0.43333333333333335,
+      "1": 0.43333333333333335,
+      "2": 0.5666666666666667,
+      "3": 0.43333333333333335,
+      "4": 0.5666666666666667
+    },
+    "mean": 0.4866666666666667,
+    "std": 0.07302967433402213,
+    "n_rows": 150,
+    "errors": 0,
+    "completion_tokens": 2247.86,
+    "reasoning_chars": 4473.826666666667,
+    "reasoning_tokens": 1602.1,
+    "truncation_rate": 0.0,
+    "extraction_failure_rate": 0.02
+  },
+  "sign_test": {
+    "positive": 12,
+    "negative": 8,
+    "ties": 10,
+    "p": 0.5034446716308594
+  },
+  "wilcoxon": {
+    "n": 20,
+    "statistic": 85.0,
+    "p": 0.45170432656693216,
+    "method": "scipy"
+  },
+  "mcnemar": {
+    "base_only": 6,
+    "loop_only": 5,
+    "p": 1.0,
+    "seed": 0,
+    "n": 30
+  },
+  "paired_questions": 30,
+  "per_category": {
+    "aime24": {
+      "n": 30,
+      "baseline": 0.4533333333333333,
+      "loop": 0.48666666666666664,
+      "delta": 0.033333333333333326,
+      "sign_p": 0.5034446716308594
+    }
+  },
+  "mismatched_settings": []
+}
