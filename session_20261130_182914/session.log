@@ -98,3 +98,4 @@ du: cannot access '/data/shuwang21/home/sglang-loop/results/gptoss_sessions/sess
 [loop] 1750/1920  elapsed 20.7 min  eta 2.0 min  84.6 req/min  3670 out tok/s
 [loop] 1800/1920  elapsed 21.3 min  eta 1.4 min  84.6 req/min  3683 out tok/s
 [loop] 1850/1920  elapsed 22.2 min  eta 0.8 min  83.4 req/min  3669 out tok/s
+[loop] 1900/1920  elapsed 23.7 min  eta 0.2 min  80.0 req/min  3601 out tok/s

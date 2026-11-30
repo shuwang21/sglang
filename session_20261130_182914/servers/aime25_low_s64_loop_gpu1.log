@@ -4057,3 +4057,153 @@
 [2026-11-30 18:52:46 PID3588305] Decode batch, #running-req: 58, #full token: 268802, full token usage: 0.10, #window_127 token: 10997, window_127 token usage: 0.01, cuda graph: False, gen throughput (token/s): 1158.04, #queue-req: 0
 [2026-11-30 18:52:47] INFO:     127.0.0.1:33748 - "POST /v1/chat/completions HTTP/1.1" 200 OK
 [2026-11-30 18:52:47] INFO:     127.0.0.1:36556 - "POST /v1/chat/completions HTTP/1.1" 200 OK
+[2026-11-30 18:52:48] INFO:     127.0.0.1:36438 - "POST /v1/chat/completions HTTP/1.1" 200 OK
+[2026-11-30 18:52:49] INFO:     127.0.0.1:45080 - "POST /v1/chat/completions HTTP/1.1" 200 OK
+[2026-11-30 18:52:49 PID3588305] Decode batch, #running-req: 54, #full token: 255451, full token usage: 0.10, #window_127 token: 10640, window_127 token usage: 0.00, cuda graph: False, gen throughput (token/s): 871.06, #queue-req: 0
+[2026-11-30 18:52:50] INFO:     127.0.0.1:33226 - "POST /v1/chat/completions HTTP/1.1" 200 OK
+[2026-11-30 18:52:51 PID3588305] Decode batch, #running-req: 53, #full token: 254429, full token usage: 0.10, #window_127 token: 10386, window_127 token usage: 0.00, cuda graph: False, gen throughput (token/s): 936.82, #queue-req: 0
+[2026-11-30 18:52:52] INFO:     127.0.0.1:45092 - "POST /v1/chat/completions HTTP/1.1" 200 OK
+[2026-11-30 18:52:54 PID3588305] Decode batch, #running-req: 52, #full token: 251832, full token usage: 0.09, #window_127 token: 9837, window_127 token usage: 0.00, cuda graph: False, gen throughput (token/s): 851.99, #queue-req: 0
+[2026-11-30 18:52:56 PID3588305] Decode batch, #running-req: 52, #full token: 253912, full token usage: 0.10, #window_127 token: 10253, window_127 token usage: 0.00, cuda graph: False, gen throughput (token/s): 978.38, #queue-req: 0
+[2026-11-30 18:52:56] INFO:     127.0.0.1:56776 - "POST /v1/chat/completions HTTP/1.1" 200 OK
+[2026-11-30 18:52:58] INFO:     127.0.0.1:53034 - "POST /v1/chat/completions HTTP/1.1" 200 OK
+[2026-11-30 18:52:58 PID3588305] Decode batch, #running-req: 50, #full token: 243457, full token usage: 0.09, #window_127 token: 9988, window_127 token usage: 0.00, cuda graph: False, gen throughput (token/s): 784.22, #queue-req: 0
+[2026-11-30 18:53:01 PID3588305] Decode batch, #running-req: 50, #full token: 245457, full token usage: 0.09, #window_127 token: 9044, window_127 token usage: 0.00, cuda graph: False, gen throughput (token/s): 767.78, #queue-req: 0
+[2026-11-30 18:53:04 PID3588305] Decode batch, #running-req: 50, #full token: 247457, full token usage: 0.09, #window_127 token: 9892, window_127 token usage: 0.00, cuda graph: False, gen throughput (token/s): 726.17, #queue-req: 0
+[2026-11-30 18:53:05] INFO:     127.0.0.1:50148 - "POST /v1/chat/completions HTTP/1.1" 200 OK
+[2026-11-30 18:53:05] INFO:     127.0.0.1:54654 - "POST /v1/chat/completions HTTP/1.1" 200 OK
+[2026-11-30 18:53:06 PID3588305] Decode batch, #running-req: 48, #full token: 240036, full token usage: 0.09, #window_127 token: 9329, window_127 token usage: 0.00, cuda graph: False, gen throughput (token/s): 734.56, #queue-req: 0
+[2026-11-30 18:53:06] INFO:     127.0.0.1:50068 - "POST /v1/chat/completions HTTP/1.1" 200 OK
+[2026-11-30 18:53:07] INFO:     127.0.0.1:52944 - "POST /v1/chat/completions HTTP/1.1" 200 OK
+[2026-11-30 18:53:09] INFO:     127.0.0.1:54324 - "POST /v1/chat/completions HTTP/1.1" 200 OK
+[2026-11-30 18:53:09] INFO:     127.0.0.1:33702 - "POST /v1/chat/completions HTTP/1.1" 200 OK
+[2026-11-30 18:53:09 PID3588305] Decode batch, #running-req: 44, #full token: 218855, full token usage: 0.08, #window_127 token: 8452, window_127 token usage: 0.00, cuda graph: False, gen throughput (token/s): 692.29, #queue-req: 0
+[2026-11-30 18:53:10] INFO:     127.0.0.1:53130 - "POST /v1/chat/completions HTTP/1.1" 200 OK
+[2026-11-30 18:53:12 PID3588305] Decode batch, #running-req: 43, #full token: 215224, full token usage: 0.08, #window_127 token: 8405, window_127 token usage: 0.00, cuda graph: False, gen throughput (token/s): 642.75, #queue-req: 0
+[2026-11-30 18:53:14 PID3588305] Decode batch, #running-req: 43, #full token: 216944, full token usage: 0.08, #window_127 token: 8333, window_127 token usage: 0.00, cuda graph: False, gen throughput (token/s): 688.20, #queue-req: 0
+[2026-11-30 18:53:17 PID3588305] Decode batch, #running-req: 43, #full token: 218664, full token usage: 0.08, #window_127 token: 8005, window_127 token usage: 0.00, cuda graph: False, gen throughput (token/s): 618.66, #queue-req: 0
+[2026-11-30 18:53:18] INFO:     127.0.0.1:51148 - "POST /v1/chat/completions HTTP/1.1" 200 OK
+[2026-11-30 18:53:19] INFO:     127.0.0.1:36460 - "POST /v1/chat/completions HTTP/1.1" 200 OK
+[2026-11-30 18:53:20 PID3588305] Decode batch, #running-req: 41, #full token: 211161, full token usage: 0.08, #window_127 token: 7910, window_127 token usage: 0.00, cuda graph: False, gen throughput (token/s): 672.37, #queue-req: 0
+[2026-11-30 18:53:22 PID3588305] Decode batch, #running-req: 41, #full token: 212801, full token usage: 0.08, #window_127 token: 8014, window_127 token usage: 0.00, cuda graph: False, gen throughput (token/s): 658.08, #queue-req: 0
+[2026-11-30 18:53:23] INFO:     127.0.0.1:54338 - "POST /v1/chat/completions HTTP/1.1" 200 OK
+[2026-11-30 18:53:23] INFO:     127.0.0.1:39794 - "POST /v1/chat/completions HTTP/1.1" 200 OK
+[2026-11-30 18:53:24] INFO:     127.0.0.1:48028 - "POST /v1/chat/completions HTTP/1.1" 200 OK
+[2026-11-30 18:53:25 PID3588305] Decode batch, #running-req: 38, #full token: 196384, full token usage: 0.07, #window_127 token: 7216, window_127 token usage: 0.00, cuda graph: False, gen throughput (token/s): 596.73, #queue-req: 0
+[2026-11-30 18:53:26] INFO:     127.0.0.1:34116 - "POST /v1/chat/completions HTTP/1.1" 200 OK
+[2026-11-30 18:53:27 PID3588305] Decode batch, #running-req: 37, #full token: 184025, full token usage: 0.07, #window_127 token: 6714, window_127 token usage: 0.00, cuda graph: False, gen throughput (token/s): 687.87, #queue-req: 0
+[2026-11-30 18:53:27] INFO:     127.0.0.1:43280 - "POST /v1/chat/completions HTTP/1.1" 200 OK
+[2026-11-30 18:53:29 PID3588305] Decode batch, #running-req: 36, #full token: 185465, full token usage: 0.07, #window_127 token: 7130, window_127 token usage: 0.00, cuda graph: False, gen throughput (token/s): 716.88, #queue-req: 0
+[2026-11-30 18:53:29] INFO:     127.0.0.1:36492 - "POST /v1/chat/completions HTTP/1.1" 200 OK
+[2026-11-30 18:53:30] INFO:     127.0.0.1:33840 - "POST /v1/chat/completions HTTP/1.1" 200 OK
+[2026-11-30 18:53:30] INFO:     127.0.0.1:33796 - "POST /v1/chat/completions HTTP/1.1" 200 OK
+[2026-11-30 18:53:31 PID3588305] Decode batch, #running-req: 33, #full token: 173920, full token usage: 0.07, #window_127 token: 6479, window_127 token usage: 0.00, cuda graph: False, gen throughput (token/s): 632.24, #queue-req: 0
+[2026-11-30 18:53:33 PID3588305] Decode batch, #running-req: 33, #full token: 175240, full token usage: 0.07, #window_127 token: 6135, window_127 token usage: 0.00, cuda graph: False, gen throughput (token/s): 630.45, #queue-req: 0
+[2026-11-30 18:53:34] INFO:     127.0.0.1:53782 - "POST /v1/chat/completions HTTP/1.1" 200 OK
+[2026-11-30 18:53:35 PID3588305] Decode batch, #running-req: 32, #full token: 169689, full token usage: 0.06, #window_127 token: 6425, window_127 token usage: 0.00, cuda graph: False, gen throughput (token/s): 630.62, #queue-req: 0
+[2026-11-30 18:53:37 PID3588305] Decode batch, #running-req: 32, #full token: 170969, full token usage: 0.06, #window_127 token: 6425, window_127 token usage: 0.00, cuda graph: False, gen throughput (token/s): 592.06, #queue-req: 0
+[2026-11-30 18:53:40 PID3588305] Decode batch, #running-req: 32, #full token: 172249, full token usage: 0.06, #window_127 token: 5657, window_127 token usage: 0.00, cuda graph: False, gen throughput (token/s): 593.01, #queue-req: 0
+[2026-11-30 18:53:40] INFO:     127.0.0.1:56758 - "POST /v1/chat/completions HTTP/1.1" 200 OK
+[2026-11-30 18:53:40] INFO:     127.0.0.1:47954 - "POST /v1/chat/completions HTTP/1.1" 200 OK
+[2026-11-30 18:53:41] INFO:     127.0.0.1:36690 - "POST /v1/chat/completions HTTP/1.1" 200 OK
+[2026-11-30 18:53:42 PID3588305] Decode batch, #running-req: 29, #full token: 154713, full token usage: 0.06, #window_127 token: 5735, window_127 token usage: 0.00, cuda graph: False, gen throughput (token/s): 561.94, #queue-req: 0
+[2026-11-30 18:53:44 PID3588305] Decode batch, #running-req: 29, #full token: 155873, full token usage: 0.06, #window_127 token: 5487, window_127 token usage: 0.00, cuda graph: False, gen throughput (token/s): 544.08, #queue-req: 0
+[2026-11-30 18:53:44] INFO:     127.0.0.1:41072 - "POST /v1/chat/completions HTTP/1.1" 200 OK
+[2026-11-30 18:53:46 PID3588305] Decode batch, #running-req: 28, #full token: 152270, full token usage: 0.06, #window_127 token: 5353, window_127 token usage: 0.00, cuda graph: False, gen throughput (token/s): 505.49, #queue-req: 0
+[2026-11-30 18:53:47] INFO:     127.0.0.1:45130 - "POST /v1/chat/completions HTTP/1.1" 200 OK
+[2026-11-30 18:53:48 PID3588305] Decode batch, #running-req: 27, #full token: 147641, full token usage: 0.06, #window_127 token: 5346, window_127 token usage: 0.00, cuda graph: False, gen throughput (token/s): 510.72, #queue-req: 0
+[2026-11-30 18:53:49] INFO:     127.0.0.1:53874 - "POST /v1/chat/completions HTTP/1.1" 200 OK
+[2026-11-30 18:53:50 PID3588305] Decode batch, #running-req: 26, #full token: 142094, full token usage: 0.05, #window_127 token: 4921, window_127 token usage: 0.00, cuda graph: False, gen throughput (token/s): 507.02, #queue-req: 0
+[2026-11-30 18:53:52 PID3588305] Decode batch, #running-req: 26, #full token: 143134, full token usage: 0.05, #window_127 token: 4937, window_127 token usage: 0.00, cuda graph: False, gen throughput (token/s): 476.12, #queue-req: 0
+[2026-11-30 18:53:53] INFO:     127.0.0.1:36752 - "POST /v1/chat/completions HTTP/1.1" 200 OK
+[2026-11-30 18:53:54] INFO:     127.0.0.1:34064 - "POST /v1/chat/completions HTTP/1.1" 200 OK
+[2026-11-30 18:53:55 PID3588305] Decode batch, #running-req: 24, #full token: 134226, full token usage: 0.05, #window_127 token: 4733, window_127 token usage: 0.00, cuda graph: False, gen throughput (token/s): 472.43, #queue-req: 0
+[2026-11-30 18:53:57 PID3588305] Decode batch, #running-req: 24, #full token: 135186, full token usage: 0.05, #window_127 token: 4669, window_127 token usage: 0.00, cuda graph: False, gen throughput (token/s): 461.62, #queue-req: 0
+[2026-11-30 18:53:59 PID3588305] Decode batch, #running-req: 24, #full token: 136146, full token usage: 0.05, #window_127 token: 4605, window_127 token usage: 0.00, cuda graph: False, gen throughput (token/s): 454.13, #queue-req: 0
+[2026-11-30 18:54:01 PID3588305] Decode batch, #running-req: 24, #full token: 137106, full token usage: 0.05, #window_127 token: 4541, window_127 token usage: 0.00, cuda graph: False, gen throughput (token/s): 437.03, #queue-req: 0
+[2026-11-30 18:54:02] INFO:     127.0.0.1:36500 - "POST /v1/chat/completions HTTP/1.1" 200 OK
+[2026-11-30 18:54:03 PID3588305] Decode batch, #running-req: 23, #full token: 133114, full token usage: 0.05, #window_127 token: 4595, window_127 token usage: 0.00, cuda graph: False, gen throughput (token/s): 445.35, #queue-req: 0
+[2026-11-30 18:54:05 PID3588305] Decode batch, #running-req: 23, #full token: 134034, full token usage: 0.05, #window_127 token: 4491, window_127 token usage: 0.00, cuda graph: False, gen throughput (token/s): 450.01, #queue-req: 0
+[2026-11-30 18:54:06] INFO:     127.0.0.1:59104 - "POST /v1/chat/completions HTTP/1.1" 200 OK
+[2026-11-30 18:54:07 PID3588305] Decode batch, #running-req: 22, #full token: 129130, full token usage: 0.05, #window_127 token: 4067, window_127 token usage: 0.00, cuda graph: False, gen throughput (token/s): 405.53, #queue-req: 0
+[2026-11-30 18:54:08] INFO:     127.0.0.1:33256 - "POST /v1/chat/completions HTTP/1.1" 200 OK
+[2026-11-30 18:54:09] INFO:     127.0.0.1:36662 - "POST /v1/chat/completions HTTP/1.1" 200 OK
+[2026-11-30 18:54:09 PID3588305] Decode batch, #running-req: 20, #full token: 120472, full token usage: 0.05, #window_127 token: 3982, window_127 token usage: 0.00, cuda graph: False, gen throughput (token/s): 426.48, #queue-req: 0
+[2026-11-30 18:54:11 PID3588305] Decode batch, #running-req: 20, #full token: 121272, full token usage: 0.05, #window_127 token: 3886, window_127 token usage: 0.00, cuda graph: False, gen throughput (token/s): 384.64, #queue-req: 0
+[2026-11-30 18:54:14 PID3588305] Decode batch, #running-req: 20, #full token: 122072, full token usage: 0.05, #window_127 token: 3534, window_127 token usage: 0.00, cuda graph: False, gen throughput (token/s): 348.92, #queue-req: 0
+[2026-11-30 18:54:16 PID3588305] Decode batch, #running-req: 20, #full token: 122872, full token usage: 0.05, #window_127 token: 3822, window_127 token usage: 0.00, cuda graph: False, gen throughput (token/s): 354.36, #queue-req: 0
+[2026-11-30 18:54:16] INFO:     127.0.0.1:39448 - "POST /v1/chat/completions HTTP/1.1" 200 OK
+[2026-11-30 18:54:18 PID3588305] Decode batch, #running-req: 19, #full token: 117215, full token usage: 0.04, #window_127 token: 3542, window_127 token usage: 0.00, cuda graph: False, gen throughput (token/s): 369.32, #queue-req: 0
+[2026-11-30 18:54:20] INFO:     127.0.0.1:33174 - "POST /v1/chat/completions HTTP/1.1" 200 OK
+[2026-11-30 18:54:20 PID3588305] Decode batch, #running-req: 18, #full token: 113190, full token usage: 0.04, #window_127 token: 3485, window_127 token usage: 0.00, cuda graph: False, gen throughput (token/s): 356.11, #queue-req: 0
+[2026-11-30 18:54:21] INFO:     127.0.0.1:34080 - "POST /v1/chat/completions HTTP/1.1" 200 OK
+[2026-11-30 18:54:22] INFO:     127.0.0.1:39828 - "POST /v1/chat/completions HTTP/1.1" 200 OK
+[2026-11-30 18:54:22 PID3588305] Decode batch, #running-req: 16, #full token: 102072, full token usage: 0.04, #window_127 token: 3198, window_127 token usage: 0.00, cuda graph: False, gen throughput (token/s): 295.81, #queue-req: 0
+[2026-11-30 18:54:24 PID3588305] Decode batch, #running-req: 16, #full token: 102712, full token usage: 0.04, #window_127 token: 2942, window_127 token usage: 0.00, cuda graph: False, gen throughput (token/s): 315.76, #queue-req: 0
+[2026-11-30 18:54:27 PID3588305] Decode batch, #running-req: 16, #full token: 103352, full token usage: 0.04, #window_127 token: 3198, window_127 token usage: 0.00, cuda graph: False, gen throughput (token/s): 312.58, #queue-req: 0
+[2026-11-30 18:54:28] INFO:     127.0.0.1:34108 - "POST /v1/chat/completions HTTP/1.1" 200 OK
+[2026-11-30 18:54:29 PID3588305] Decode batch, #running-req: 15, #full token: 97801, full token usage: 0.04, #window_127 token: 2909, window_127 token usage: 0.00, cuda graph: False, gen throughput (token/s): 276.39, #queue-req: 0
+[2026-11-30 18:54:32 PID3588305] Decode batch, #running-req: 15, #full token: 98401, full token usage: 0.04, #window_127 token: 2869, window_127 token usage: 0.00, cuda graph: False, gen throughput (token/s): 217.98, #queue-req: 0
+[2026-11-30 18:54:32] INFO:     127.0.0.1:53780 - "POST /v1/chat/completions HTTP/1.1" 200 OK
+[2026-11-30 18:54:34 PID3588305] Decode batch, #running-req: 14, #full token: 91237, full token usage: 0.03, #window_127 token: 2760, window_127 token usage: 0.00, cuda graph: False, gen throughput (token/s): 234.64, #queue-req: 0
+[2026-11-30 18:54:36 PID3588305] Decode batch, #running-req: 14, #full token: 84675, full token usage: 0.03, #window_127 token: 2416, window_127 token usage: 0.00, cuda graph: False, gen throughput (token/s): 244.07, #queue-req: 0
+[2026-11-30 18:54:36] INFO:     127.0.0.1:51142 - "POST /v1/chat/completions HTTP/1.1" 200 OK
+[2026-11-30 18:54:38 PID3588305] Decode batch, #running-req: 13, #full token: 85195, full token usage: 0.03, #window_127 token: 2680, window_127 token usage: 0.00, cuda graph: False, gen throughput (token/s): 244.56, #queue-req: 0
+[2026-11-30 18:54:38] INFO:     127.0.0.1:36802 - "POST /v1/chat/completions HTTP/1.1" 200 OK
+[2026-11-30 18:54:41 PID3588305] Decode batch, #running-req: 12, #full token: 80332, full token usage: 0.03, #window_127 token: 2297, window_127 token usage: 0.00, cuda graph: False, gen throughput (token/s): 208.43, #queue-req: 0
+[2026-11-30 18:54:44 PID3588305] Decode batch, #running-req: 12, #full token: 80812, full token usage: 0.03, #window_127 token: 2137, window_127 token usage: 0.00, cuda graph: False, gen throughput (token/s): 161.00, #queue-req: 0
+[2026-11-30 18:54:46 PID3588305] Decode batch, #running-req: 12, #full token: 81292, full token usage: 0.03, #window_127 token: 2489, window_127 token usage: 0.00, cuda graph: False, gen throughput (token/s): 175.97, #queue-req: 0
+[2026-11-30 18:54:49 PID3588305] Decode batch, #running-req: 12, #full token: 81772, full token usage: 0.03, #window_127 token: 2201, window_127 token usage: 0.00, cuda graph: False, gen throughput (token/s): 191.96, #queue-req: 0
+[2026-11-30 18:54:51 PID3588305] Decode batch, #running-req: 12, #full token: 82252, full token usage: 0.03, #window_127 token: 2041, window_127 token usage: 0.00, cuda graph: False, gen throughput (token/s): 189.72, #queue-req: 0
+[2026-11-30 18:54:53 PID3588305] Decode batch, #running-req: 12, #full token: 82732, full token usage: 0.03, #window_127 token: 2393, window_127 token usage: 0.00, cuda graph: False, gen throughput (token/s): 233.30, #queue-req: 0
+[2026-11-30 18:54:56 PID3588305] Decode batch, #running-req: 12, #full token: 83212, full token usage: 0.03, #window_127 token: 2105, window_127 token usage: 0.00, cuda graph: False, gen throughput (token/s): 224.79, #queue-req: 0
+[2026-11-30 18:54:56] INFO:     127.0.0.1:48032 - "POST /v1/chat/completions HTTP/1.1" 200 OK
+[2026-11-30 18:54:58 PID3588305] Decode batch, #running-req: 11, #full token: 75999, full token usage: 0.03, #window_127 token: 2317, window_127 token usage: 0.00, cuda graph: False, gen throughput (token/s): 210.30, #queue-req: 0
+[2026-11-30 18:55:00 PID3588305] Decode batch, #running-req: 11, #full token: 76439, full token usage: 0.03, #window_127 token: 2245, window_127 token usage: 0.00, cuda graph: False, gen throughput (token/s): 221.09, #queue-req: 0
+[2026-11-30 18:55:02 PID3588305] Decode batch, #running-req: 11, #full token: 76879, full token usage: 0.03, #window_127 token: 1917, window_127 token usage: 0.00, cuda graph: False, gen throughput (token/s): 206.92, #queue-req: 0
+[2026-11-30 18:55:04 PID3588305] Decode batch, #running-req: 11, #full token: 77319, full token usage: 0.03, #window_127 token: 2229, window_127 token usage: 0.00, cuda graph: False, gen throughput (token/s): 212.88, #queue-req: 0
+[2026-11-30 18:55:06 PID3588305] Decode batch, #running-req: 11, #full token: 77759, full token usage: 0.03, #window_127 token: 2157, window_127 token usage: 0.00, cuda graph: False, gen throughput (token/s): 220.30, #queue-req: 0
+[2026-11-30 18:55:08 PID3588305] Decode batch, #running-req: 11, #full token: 78199, full token usage: 0.03, #window_127 token: 2085, window_127 token usage: 0.00, cuda graph: False, gen throughput (token/s): 199.11, #queue-req: 0
+[2026-11-30 18:55:10 PID3588305] Decode batch, #running-req: 11, #full token: 78639, full token usage: 0.03, #window_127 token: 2141, window_127 token usage: 0.00, cuda graph: False, gen throughput (token/s): 201.89, #queue-req: 0
+[2026-11-30 18:55:12] INFO:     127.0.0.1:45098 - "POST /v1/chat/completions HTTP/1.1" 200 OK
+[2026-11-30 18:55:12] INFO:     127.0.0.1:33206 - "POST /v1/chat/completions HTTP/1.1" 200 OK
+[2026-11-30 18:55:13 PID3588305] Decode batch, #running-req: 9, #full token: 66275, full token usage: 0.02, #window_127 token: 1682, window_127 token usage: 0.00, cuda graph: False, gen throughput (token/s): 180.85, #queue-req: 0
+[2026-11-30 18:55:15 PID3588305] Decode batch, #running-req: 9, #full token: 66635, full token usage: 0.03, #window_127 token: 1914, window_127 token usage: 0.00, cuda graph: False, gen throughput (token/s): 171.84, #queue-req: 0
+[2026-11-30 18:55:17 PID3588305] Decode batch, #running-req: 9, #full token: 66995, full token usage: 0.03, #window_127 token: 1634, window_127 token usage: 0.00, cuda graph: False, gen throughput (token/s): 168.74, #queue-req: 0
+[2026-11-30 18:55:19 PID3588305] Decode batch, #running-req: 9, #full token: 67355, full token usage: 0.03, #window_127 token: 1610, window_127 token usage: 0.00, cuda graph: False, gen throughput (token/s): 162.88, #queue-req: 0
+[2026-11-30 18:55:21 PID3588305] Decode batch, #running-req: 9, #full token: 67715, full token usage: 0.03, #window_127 token: 1970, window_127 token usage: 0.00, cuda graph: False, gen throughput (token/s): 176.54, #queue-req: 0
+[2026-11-30 18:55:23 PID3588305] Decode batch, #running-req: 9, #full token: 68075, full token usage: 0.03, #window_127 token: 1562, window_127 token usage: 0.00, cuda graph: False, gen throughput (token/s): 171.16, #queue-req: 0
+[2026-11-30 18:55:25 PID3588305] Decode batch, #running-req: 9, #full token: 68435, full token usage: 0.03, #window_127 token: 1538, window_127 token usage: 0.00, cuda graph: False, gen throughput (token/s): 165.13, #queue-req: 0
+[2026-11-30 18:55:27 PID3588305] Decode batch, #running-req: 9, #full token: 68795, full token usage: 0.03, #window_127 token: 1898, window_127 token usage: 0.00, cuda graph: False, gen throughput (token/s): 171.86, #queue-req: 0
+[2026-11-30 18:55:29] INFO:     127.0.0.1:59860 - "POST /v1/chat/completions HTTP/1.1" 200 OK
+[2026-11-30 18:55:29 PID3588305] Decode batch, #running-req: 8, #full token: 61205, full token usage: 0.02, #window_127 token: 1351, window_127 token usage: 0.00, cuda graph: False, gen throughput (token/s): 167.32, #queue-req: 0
+[2026-11-30 18:55:32 PID3588305] Decode batch, #running-req: 8, #full token: 61525, full token usage: 0.02, #window_127 token: 1671, window_127 token usage: 0.00, cuda graph: False, gen throughput (token/s): 152.73, #queue-req: 0
+[2026-11-30 18:55:33] INFO:     127.0.0.1:34456 - "POST /v1/chat/completions HTTP/1.1" 200 OK
+[2026-11-30 18:55:34 PID3588305] Decode batch, #running-req: 7, #full token: 52270, full token usage: 0.02, #window_127 token: 1378, window_127 token usage: 0.00, cuda graph: False, gen throughput (token/s): 140.92, #queue-req: 0
+[2026-11-30 18:55:36 PID3588305] Decode batch, #running-req: 7, #full token: 52550, full token usage: 0.02, #window_127 token: 1274, window_127 token usage: 0.00, cuda graph: False, gen throughput (token/s): 131.31, #queue-req: 0
+[2026-11-30 18:55:38 PID3588305] Decode batch, #running-req: 7, #full token: 52830, full token usage: 0.02, #window_127 token: 1426, window_127 token usage: 0.00, cuda graph: False, gen throughput (token/s): 125.91, #queue-req: 0
+[2026-11-30 18:55:40 PID3588305] Decode batch, #running-req: 7, #full token: 53110, full token usage: 0.02, #window_127 token: 1322, window_127 token usage: 0.00, cuda graph: False, gen throughput (token/s): 135.84, #queue-req: 0
+[2026-11-30 18:55:42 PID3588305] Decode batch, #running-req: 7, #full token: 53390, full token usage: 0.02, #window_127 token: 1346, window_127 token usage: 0.00, cuda graph: False, gen throughput (token/s): 122.28, #queue-req: 0
+[2026-11-30 18:55:45 PID3588305] Decode batch, #running-req: 7, #full token: 53670, full token usage: 0.02, #window_127 token: 1370, window_127 token usage: 0.00, cuda graph: False, gen throughput (token/s): 136.91, #queue-req: 0
+[2026-11-30 18:55:47 PID3588305] Decode batch, #running-req: 7, #full token: 53950, full token usage: 0.02, #window_127 token: 1266, window_127 token usage: 0.00, cuda graph: False, gen throughput (token/s): 128.40, #queue-req: 0
+[2026-11-30 18:55:48] INFO:     127.0.0.1:36470 - "POST /v1/chat/completions HTTP/1.1" 200 OK
+[2026-11-30 18:55:49 PID3588305] Decode batch, #running-req: 6, #full token: 47704, full token usage: 0.02, #window_127 token: 1164, window_127 token usage: 0.00, cuda graph: False, gen throughput (token/s): 113.91, #queue-req: 0
+[2026-11-30 18:55:50] INFO:     127.0.0.1:36480 - "POST /v1/chat/completions HTTP/1.1" 200 OK
+[2026-11-30 18:55:51 PID3588305] Decode batch, #running-req: 5, #full token: 41375, full token usage: 0.02, #window_127 token: 979, window_127 token usage: 0.00, cuda graph: False, gen throughput (token/s): 107.20, #queue-req: 0
+[2026-11-30 18:55:53 PID3588305] Decode batch, #running-req: 5, #full token: 41575, full token usage: 0.02, #window_127 token: 795, window_127 token usage: 0.00, cuda graph: False, gen throughput (token/s): 91.15, #queue-req: 0
+[2026-11-30 18:55:56 PID3588305] Decode batch, #running-req: 5, #full token: 41775, full token usage: 0.02, #window_127 token: 995, window_127 token usage: 0.00, cuda graph: False, gen throughput (token/s): 77.09, #queue-req: 0
+[2026-11-30 18:55:58 PID3588305] Decode batch, #running-req: 5, #full token: 41975, full token usage: 0.02, #window_127 token: 939, window_127 token usage: 0.00, cuda graph: False, gen throughput (token/s): 86.63, #queue-req: 0
+[2026-11-30 18:56:00 PID3588305] Decode batch, #running-req: 5, #full token: 42175, full token usage: 0.02, #window_127 token: 755, window_127 token usage: 0.00, cuda graph: False, gen throughput (token/s): 83.82, #queue-req: 0
+[2026-11-30 18:56:03 PID3588305] Decode batch, #running-req: 5, #full token: 42375, full token usage: 0.02, #window_127 token: 955, window_127 token usage: 0.00, cuda graph: False, gen throughput (token/s): 91.49, #queue-req: 0
+[2026-11-30 18:56:05 PID3588305] Decode batch, #running-req: 5, #full token: 42575, full token usage: 0.02, #window_127 token: 899, window_127 token usage: 0.00, cuda graph: False, gen throughput (token/s): 78.56, #queue-req: 0
+[2026-11-30 18:56:08 PID3588305] Decode batch, #running-req: 5, #full token: 42775, full token usage: 0.02, #window_127 token: 1099, window_127 token usage: 0.00, cuda graph: False, gen throughput (token/s): 80.72, #queue-req: 0
+[2026-11-30 18:56:10] INFO:     127.0.0.1:46616 - "POST /v1/chat/completions HTTP/1.1" 200 OK
+[2026-11-30 18:56:11 PID3588305] Decode batch, #running-req: 4, #full token: 33214, full token usage: 0.01, #window_127 token: 751, window_127 token usage: 0.00, cuda graph: False, gen throughput (token/s): 64.26, #queue-req: 0
+[2026-11-30 18:56:13 PID3588305] Decode batch, #running-req: 4, #full token: 33374, full token usage: 0.01, #window_127 token: 783, window_127 token usage: 0.00, cuda graph: False, gen throughput (token/s): 59.43, #queue-req: 0
+[2026-11-30 18:56:16 PID3588305] Decode batch, #running-req: 4, #full token: 33534, full token usage: 0.01, #window_127 token: 815, window_127 token usage: 0.00, cuda graph: False, gen throughput (token/s): 59.16, #queue-req: 0
+[2026-11-30 18:56:19 PID3588305] Decode batch, #running-req: 4, #full token: 33694, full token usage: 0.01, #window_127 token: 719, window_127 token usage: 0.00, cuda graph: False, gen throughput (token/s): 60.07, #queue-req: 0
+[2026-11-30 18:56:21 PID3588305] Decode batch, #running-req: 4, #full token: 33854, full token usage: 0.01, #window_127 token: 879, window_127 token usage: 0.00, cuda graph: False, gen throughput (token/s): 59.15, #queue-req: 0
+[2026-11-30 18:56:24 PID3588305] Decode batch, #running-req: 4, #full token: 34014, full token usage: 0.01, #window_127 token: 783, window_127 token usage: 0.00, cuda graph: False, gen throughput (token/s): 62.16, #queue-req: 0
+[2026-11-30 18:56:27 PID3588305] Decode batch, #running-req: 4, #full token: 34174, full token usage: 0.01, #window_127 token: 687, window_127 token usage: 0.00, cuda graph: False, gen throughput (token/s): 63.47, #queue-req: 0
+[2026-11-30 18:56:29 PID3588305] Decode batch, #running-req: 4, #full token: 34334, full token usage: 0.01, #window_127 token: 847, window_127 token usage: 0.00, cuda graph: False, gen throughput (token/s): 56.97, #queue-req: 0
+[2026-11-30 18:56:31 PID3588305] Decode batch, #running-req: 4, #full token: 34494, full token usage: 0.01, #window_127 token: 751, window_127 token usage: 0.00, cuda graph: False, gen throughput (token/s): 75.24, #queue-req: 0
