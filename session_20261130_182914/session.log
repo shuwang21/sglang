@@ -99,3 +99,112 @@ du: cannot access '/data/shuwang21/home/sglang-loop/results/gptoss_sessions/sess
 [loop] 1800/1920  elapsed 21.3 min  eta 1.4 min  84.6 req/min  3683 out tok/s
 [loop] 1850/1920  elapsed 22.2 min  eta 0.8 min  83.4 req/min  3669 out tok/s
 [loop] 1900/1920  elapsed 23.7 min  eta 0.2 min  80.0 req/min  3601 out tok/s
+[19:00:33 +31m] report: reports/aime25_low_s64.md
+[19:00:35 +31m] packed -> /data/shuwang21/home/sglang-loop/results/gptoss_sessions/session_20261130_182914.tar.gz (9.0M)
+[loop] 1920/1920  elapsed 30.2 min  eta 0.0 min  63.6 req/min  2913 out tok/s
+[19:00:50 +31m] stopping 2 server(s) (pids 3586825 3586836)
+benchmark/training_free_loop/run_session.sh: line 213: 3586825 Killed                  CUDA_VISIBLE_DEVICES="$gpu" setsid "${cmd[@]}" > "$logfile" 2>&1 < /dev/null
+[19:00:56 +31m] aime25_low_s64 took 31 min
+[19:00:58 +31m] report: reports/aime25_low_s64.md
+[19:00:59 +31m] packed -> /data/shuwang21/home/sglang-loop/results/gptoss_sessions/session_20261130_182914.tar.gz (9.0M)
+[19:00:59 +31m] all tasks done (failed=0)
+# gpt-oss eval: aime25_low_s64
+
+- baseline: `/data/shuwang21/home/sglang-loop/results/gptoss_sessions/session_20261130_182914/runs/aime25_low_s64/baseline`
+- loop: `/data/shuwang21/home/sglang-loop/results/gptoss_sessions/session_20261130_182914/runs/aime25_low_s64/loop`
+- dataset: aime25 {'path': 'MathArena/aime_2025', 'config': None, 'split': 'train'}, limit=None, per_category=None, reasoning_effort=low, temperature=1.0, top_p=1.0, max_tokens=32768
+- seeds: [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21, 22, 23, 24, 25, 26, 27, 28, 29, 30, 31, 32, 33, 34, 35, 36, 37, 38, 39, 40, 41, 42, 43, 44, 45, 46, 47, 48, 49, 50, 51, 52, 53, 54, 55, 56, 57, 58, 59, 60, 61, 62, 63]; paired questions: 30
+
+## Accuracy per seed
+
+| seed | baseline | loop | delta |
+| ---: | ---: | ---: | ---: |
+| 0 | 0.3000 | 0.5000 | +0.2000 |
+| 1 | 0.3667 | 0.4333 | +0.0667 |
+| 2 | 0.2667 | 0.4667 | +0.2000 |
+| 3 | 0.4000 | 0.4667 | +0.0667 |
+| 4 | 0.3000 | 0.4333 | +0.1333 |
+| 5 | 0.4000 | 0.2667 | -0.1333 |
+| 6 | 0.3667 | 0.4333 | +0.0667 |
+| 7 | 0.3333 | 0.4667 | +0.1333 |
+| 8 | 0.3000 | 0.3667 | +0.0667 |
+| 9 | 0.4667 | 0.3667 | -0.1000 |
+| 10 | 0.4333 | 0.4333 | +0.0000 |
+| 11 | 0.3000 | 0.3667 | +0.0667 |
+| 12 | 0.3000 | 0.4333 | +0.1333 |
+| 13 | 0.5000 | 0.4333 | -0.0667 |
+| 14 | 0.3333 | 0.3667 | +0.0333 |
+| 15 | 0.4000 | 0.3000 | -0.1000 |
+| 16 | 0.2667 | 0.4333 | +0.1667 |
+| 17 | 0.3333 | 0.4333 | +0.1000 |
+| 18 | 0.3667 | 0.4000 | +0.0333 |
+| 19 | 0.3333 | 0.4000 | +0.0667 |
+| 20 | 0.4333 | 0.4000 | -0.0333 |
+| 21 | 0.3667 | 0.4667 | +0.1000 |
+| 22 | 0.3000 | 0.4333 | +0.1333 |
+| 23 | 0.4667 | 0.5333 | +0.0667 |
+| 24 | 0.3333 | 0.4667 | +0.1333 |
+| 25 | 0.3667 | 0.4333 | +0.0667 |
+| 26 | 0.4000 | 0.4667 | +0.0667 |
+| 27 | 0.4333 | 0.3333 | -0.1000 |
+| 28 | 0.3333 | 0.4333 | +0.1000 |
+| 29 | 0.2667 | 0.4667 | +0.2000 |
+| 30 | 0.4000 | 0.4667 | +0.0667 |
+| 31 | 0.3667 | 0.4667 | +0.1000 |
+| 32 | 0.3333 | 0.5667 | +0.2333 |
+| 33 | 0.3333 | 0.4333 | +0.1000 |
+| 34 | 0.3667 | 0.4333 | +0.0667 |
+| 35 | 0.3667 | 0.3333 | -0.0333 |
+| 36 | 0.4000 | 0.4000 | +0.0000 |
+| 37 | 0.4000 | 0.4333 | +0.0333 |
+| 38 | 0.3000 | 0.4000 | +0.1000 |
+| 39 | 0.4000 | 0.4333 | +0.0333 |
+| 40 | 0.3333 | 0.4667 | +0.1333 |
+| 41 | 0.3333 | 0.4667 | +0.1333 |
+| 42 | 0.3333 | 0.4000 | +0.0667 |
+| 43 | 0.2667 | 0.3333 | +0.0667 |
+| 44 | 0.3667 | 0.4000 | +0.0333 |
+| 45 | 0.3333 | 0.3667 | +0.0333 |
+| 46 | 0.4000 | 0.5000 | +0.1000 |
+| 47 | 0.3000 | 0.3667 | +0.0667 |
+| 48 | 0.3667 | 0.3667 | +0.0000 |
+| 49 | 0.3333 | 0.5000 | +0.1667 |
+| 50 | 0.3000 | 0.4333 | +0.1333 |
+| 51 | 0.4333 | 0.4333 | +0.0000 |
+| 52 | 0.3333 | 0.3667 | +0.0333 |
+| 53 | 0.3000 | 0.4000 | +0.1000 |
+| 54 | 0.3667 | 0.4000 | +0.0333 |
+| 55 | 0.4000 | 0.4000 | +0.0000 |
+| 56 | 0.4667 | 0.5333 | +0.0667 |
+| 57 | 0.3000 | 0.4667 | +0.1667 |
+| 58 | 0.3333 | 0.5667 | +0.2333 |
+| 59 | 0.3667 | 0.3000 | -0.0667 |
+| 60 | 0.3333 | 0.4000 | +0.0667 |
+| 61 | 0.3000 | 0.4667 | +0.1667 |
+| 62 | 0.4000 | 0.5000 | +0.1000 |
+| 63 | 0.3667 | 0.4667 | +0.1000 |
+| mean ± std | 0.3563 ± 0.0537 | 0.4266 ± 0.0600 | +0.0703 |
+
+## Generation statistics
+
+| metric | baseline | loop |
+| --- | ---: | ---: |
+| mean completion tokens | 2110.5 | 2748.6 |
+| mean reasoning tokens | 1465.3 | 2117.9 |
+| mean reasoning length (chars) | 4139.5 | 6039.2 |
+| truncation rate (finish_reason=length) | 0.0000 | 0.0000 |
+| answer extraction failure rate | 0.0219 | 0.0312 |
+| request errors (excluded) | 0 | 0 |
+| scored rows | 1920 | 1920 |
+
+## Paired tests
+
+| test | statistic | p-value |
+| --- | --- | ---: |
+| sign test, per-question mean over 64 seeds (loop − baseline) | +17 / −7 / =6 | 0.06391 |
+| Wilcoxon signed-rank (scipy), same differences | W=49.0, n=24 | 0.003602 |
+| McNemar exact, seed 0 (30 questions) | baseline-only 1 / loop-only 7 | 0.07031 |
+[19:01:01 +31m] report: reports/aime25_low_s64.md
+[19:01:02 +31m] packed -> /data/shuwang21/home/sglang-loop/results/gptoss_sessions/session_20261130_182914.tar.gz (9.0M)
+[19:01:02 +31m] exit code 0; session dir /data/shuwang21/home/sglang-loop/results/gptoss_sessions/session_20261130_182914
+[19:01:02 +31m] pull it from the laptop: bash benchmark/training_free_loop/fetch_results.sh <you>@<node>

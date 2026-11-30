@@ -4069,3 +4069,9 @@
 [2026-11-30 18:47:44 PID3588301] Decode batch, #running-req: 1, #full token: 7307, full token usage: 0.00, #window_127 token: 189, window_127 token usage: 0.00, cuda graph: False, gen throughput (token/s): 23.58, #queue-req: 0
 [2026-11-30 18:47:46 PID3588301] Decode batch, #running-req: 1, #full token: 7347, full token usage: 0.00, #window_127 token: 229, window_127 token usage: 0.00, cuda graph: False, gen throughput (token/s): 24.86, #queue-req: 0
 [2026-11-30 18:47:46] INFO:     127.0.0.1:58608 - "POST /v1/chat/completions HTTP/1.1" 200 OK
+[2026-11-30 19:00:50] SIGTERM received. signum=None frame=None. Draining requests and shutting down...
+[2026-11-30 19:00:51] Subprocess detokenizer (pid=3588302) crashed with exit code -15. Triggering SIGQUIT for cleanup...
+[2026-11-30 19:00:51] SIGQUIT received. signum=None, frame=None. It usually means one child failed.
+[2026-11-30 19:00:51] Sleeping 5 seconds before crash diagnostics to let GPU activity settle.
+[2026-11-30 19:00:56] No live scheduler processes found; skipping py-spy and CUDA coredump.
+[2026-11-30 19:00:56] kill_process_tree called: parent_pid=3586825, include_parent=True, pid=3586825
