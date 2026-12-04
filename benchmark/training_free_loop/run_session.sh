@@ -53,6 +53,9 @@
 #                   per group (e.g. GPUS=0,1 TP_SIZE=2: one server on 0,1).
 #                   With 2 or more groups the arms run in parallel as above;
 #                   with one group, baseline then loop on it.
+#   REASONING_PARSER  server --reasoning-parser, default gpt-oss; e.g. qwen3
+#                   for Qwen3 thinking models, none for models without a
+#                   reasoning channel (Llama, Qwen2)
 #   EXTRA_SERVER_ARGS  appended to BOTH server commands
 #   STARTUP_TIMEOUT seconds to wait for /health, default 1200
 #   PUSH_RESULTS    0 (default): the shared GPU nodes forbid leaving any
@@ -78,6 +81,7 @@ TIME_BUDGET_MIN="${TIME_BUDGET_MIN:-0}"
 REPORT_EVERY_MIN="${REPORT_EVERY_MIN:-10}"
 STARTUP_TIMEOUT="${STARTUP_TIMEOUT:-1200}"
 EXTRA_SERVER_ARGS="${EXTRA_SERVER_ARGS:-}"
+REASONING_PARSER="${REASONING_PARSER:-gpt-oss}"
 UPLOAD_CMD="${UPLOAD_CMD:-}"
 PUSH_RESULTS="${PUSH_RESULTS:-0}"
 RADIX_CACHE="${RADIX_CACHE:-0}"
@@ -267,7 +271,8 @@ start_server() {  # $1 = baseline|loop, $2 = gpu, $3 = port, $4 = log file
   local cmd=("$PYTHON" -m sglang.launch_server --model-path "$MODEL"
     --host 127.0.0.1 --port "$port"
     --tp-size "$TP_SIZE" --attention-backend "$ATTENTION_BACKEND"
-    --log-level info --reasoning-parser gpt-oss)
+    --log-level info)
+  [[ "$REASONING_PARSER" == none ]] || cmd+=(--reasoning-parser "$REASONING_PARSER")
   [[ "$RADIX_CACHE" == 1 ]] || cmd+=(--disable-radix-cache)
   [[ "$CUDA_GRAPH" == 1 ]] || cmd+=(--disable-decode-cuda-graph --disable-prefill-cuda-graph)
   [[ "$mode" == loop ]] && cmd+=(--training-free-loop "$LOOP_CONFIG")
@@ -378,6 +383,7 @@ trap 'exec >> "$SESSION_DIR/session.log" 2>&1; exit 129' HUP
   echo "git_status:"; git status --porcelain
   echo "model: $MODEL"
   echo "training_free_loop: $LOOP_CONFIG"
+  echo "reasoning_parser: $REASONING_PARSER"
   echo "SGLANG_ENABLE_JIT_DEEPGEMM=$SGLANG_ENABLE_JIT_DEEPGEMM"
   echo "GPUS=$GPUS TP_SIZE=$TP_SIZE (parallel=$PARALLEL; baseline ${BASE_GPUS[*]}; loop ${LOOP_GPUS[*]})"
   echo "CONCURRENCY=$CONCURRENCY per server; TIME_BUDGET_MIN=$TIME_BUDGET_MIN"

@@ -1,0 +1,5 @@
+# AIME 2025 for instruct models without a reasoning channel (Llama-3.1,
+# Qwen2.5): a does-the-loop-break-it check, since their AIME accuracy is near
+# zero. 8192 max tokens fits Qwen2.5's 32k context. Run with
+# REASONING_PARSER=none.
+aime25_instruct_s16|--dataset aime25 --temperature 0.6 --top-p 0.95 --max-tokens 8192 --seeds 0 1 2 3 4 5 6 7 8 9 10 11 12 13 14 15  --concurrency 128

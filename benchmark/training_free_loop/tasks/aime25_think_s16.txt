@@ -1,0 +1,4 @@
+# AIME 2025 for thinking models other than gpt-oss (Qwen3, Qwen3-MoE): 30
+# problems x 16 seeds = 480 requests per arm. Qwen3's recommended thinking-mode
+# sampling (temperature 0.6, top-p 0.95). Run with REASONING_PARSER=qwen3.
+aime25_think_s16|--dataset aime25 --temperature 0.6 --top-p 0.95 --max-tokens 32768 --seeds 0 1 2 3 4 5 6 7 8 9 10 11 12 13 14 15  --concurrency 128
