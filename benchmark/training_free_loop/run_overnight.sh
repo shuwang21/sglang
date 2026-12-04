@@ -105,7 +105,7 @@ speed() {  # gpt-oss baseline (GPU 0) vs loop (GPU 1), bench_serving at 3 concur
   for c in 1 16 64; do
     for port in 30000 30001; do
       arm=$([[ $port == 30000 ]] && echo base || echo loop)
-      "$PYTHON" -m sglang.bench_serving --backend sglang --host 127.0.0.1 --port "$port" \
+      "$PYTHON" -m sglang.benchmark.serving --backend sglang --host 127.0.0.1 --port "$port" \
         --dataset-name random --random-input-len 1024 --random-output-len 1024 \
         --random-range-ratio 1.0 --num-prompts $(( c * 8 )) --max-concurrency "$c" \
         > "$out/${arm}_c$c.txt" 2>&1
