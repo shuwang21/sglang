@@ -126,9 +126,11 @@ export REPO PYTHON
 # --------------------------------------------------------------------------
 log "===== overnight run, git $(git rev-parse --short HEAD) ====="
 
+# Newer huggingface_hub ships the `hf` CLI; older ones only `huggingface-cli`.
+HF_CLI="$(command -v hf || command -v huggingface-cli || echo hf)"
 if [[ "${SKIP_DOWNLOAD:-0}" != 1 ]]; then
   for m in openai/gpt-oss-20b Qwen/Qwen2.5-7B-Instruct unsloth/Llama-3.1-8B-Instruct Qwen/Qwen3-8B Qwen/Qwen3-30B-A3B; do
-    step "download_$(basename "$m")" 60 huggingface-cli download "$m"
+    step "download_$(basename "$m")" 60 "$HF_CLI" download "$m"
   done
 fi
 
