@@ -322,6 +322,12 @@ def build_payload(args, model, prompt, seed):
         "max_tokens": args.max_tokens,
         "seed": seed,
         "reasoning_effort": args.reasoning_effort,
+        # Qwen3's chat template reads enable_thinking; other templates ignore it.
+        **(
+            {"chat_template_kwargs": {"enable_thinking": False}}
+            if args.no_thinking
+            else {}
+        ),
     }
 
 
@@ -509,6 +515,7 @@ def run(args):
         model=model,
         base_url=args.base_url,
         reasoning_effort=args.reasoning_effort,
+        enable_thinking=not args.no_thinking,
         temperature=args.temperature,
         top_p=args.top_p,
         max_tokens=args.max_tokens,
@@ -520,6 +527,7 @@ def run(args):
         keys = [k for k in config if k not in ("base_url",)]
         # Directories written before --per-category existed lack the key.
         previous.setdefault("per_category", None)
+        previous.setdefault("enable_thinking", True)
         changed = [k for k in keys if previous.get(k) != config[k]]
         if changed:
             raise SystemExit(
@@ -767,6 +775,7 @@ def summarize(args):
             "limit",
             "per_category",
             "reasoning_effort",
+            "enable_thinking",
             "temperature",
             "top_p",
             "max_tokens",
@@ -782,7 +791,9 @@ def summarize(args):
         f"- dataset: {base_cfg.get('dataset')} {base_cfg.get('source')}, "
         f"limit={base_cfg.get('limit')}, per_category={base_cfg.get('per_category')}, "
         f"reasoning_effort="
-        f"{base_cfg.get('reasoning_effort')}, temperature={base_cfg.get('temperature')}, "
+        f"{base_cfg.get('reasoning_effort')}, "
+        f"enable_thinking={base_cfg.get('enable_thinking', True)}, "
+        f"temperature={base_cfg.get('temperature')}, "
         f"top_p={base_cfg.get('top_p')}, max_tokens={base_cfg.get('max_tokens')}",
         f"- seeds: {seeds}; paired questions: {len(paired)}",
     ]
@@ -912,6 +923,11 @@ def main(argv=None):
     )
     run_p.add_argument(
         "--reasoning-effort", choices=["low", "medium", "high"], default="low"
+    )
+    run_p.add_argument(
+        "--no-thinking",
+        action="store_true",
+        help="send chat_template_kwargs enable_thinking=false (Qwen3 non-thinking mode)",
     )
     run_p.add_argument("--seeds", type=int, nargs="+", default=[0, 1, 2, 3, 4])
     run_p.add_argument("--temperature", type=float, default=1.0)
