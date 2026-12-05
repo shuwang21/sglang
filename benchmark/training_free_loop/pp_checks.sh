@@ -43,6 +43,7 @@ export PYTHONPATH="$REPO/python${PYTHONPATH:+:$PYTHONPATH}"
 export SGLANG_ENABLE_JIT_DEEPGEMM="${SGLANG_ENABLE_JIT_DEEPGEMM:-0}"
 
 PIDS=()
+FAILED=0
 log() { printf '[%s] %s\n' "$(date +%H:%M:%S)" "$*" | tee -a "$OUT_DIR/SUMMARY.txt"; }
 
 stop_servers() {
@@ -69,9 +70,9 @@ wait_healthy() {  # $1 = port; the newest server answers /health, or fail
   local port="$1" waited=0 pid
   while ! curl -sf "http://127.0.0.1:$port/health" > /dev/null; do
     for pid in ${PIDS[@]+"${PIDS[@]}"}; do
-      kill -0 "$pid" 2>/dev/null || { log "ERROR: a server exited during startup (see $OUT_DIR/*.log)"; return 1; }
+      kill -0 "$pid" 2>/dev/null || { log "ERROR: a server exited during startup (see $OUT_DIR/*.log)"; FAILED=1; return 1; }
     done
-    (( waited >= STARTUP_TIMEOUT )) && { log "ERROR: port $port not healthy after ${STARTUP_TIMEOUT}s"; return 1; }
+    (( waited >= STARTUP_TIMEOUT )) && { log "ERROR: port $port not healthy after ${STARTUP_TIMEOUT}s"; FAILED=1; return 1; }
     sleep 5; waited=$((waited + 5))
   done
 }
@@ -116,5 +117,9 @@ pair 2_inner_pp1_vs_pp2 "same agreement as pair 0" \
 pair 3_baseline_vs_loop_pp2 "mostly DIFFERENT" \
   "${PP2[@]}" -- "${PP2[@]}" --training-free-loop "$HANDOFF_CONFIG"
 
+# Exit non-zero when a server failed to start (a step wrapper then logs FAIL);
+# compare_greedy.py exits 1 on any mismatch, which pair 3 expects, so it does
+# not count.
 log "done: $OUT_DIR"
 cat "$OUT_DIR/SUMMARY.txt"
+exit "$FAILED"
