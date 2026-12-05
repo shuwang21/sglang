@@ -1,0 +1,6 @@
+# AIME 2025, high effort, 16 seeds, max_tokens 120000. High reasons far longer
+# than medium (medium: mean ~9.6k reasoning tokens, p90 ~25k), and the loop
+# lengthens it further, so leave room up to gpt-oss-20b's 131072 context. 16
+# seeds (480 requests per arm) keeps the loop arm to a few hours; that has less
+# power than 64 seeds, so read the per-question sign test, not the mean alone.
+aime25_high_s16_120k|--dataset aime25 --reasoning-effort high --temperature 1.0 --top-p 1.0 --max-tokens 120000 --seeds 0 1 2 3 4 5 6 7 8 9 10 11 12 13 14 15 --concurrency 256
