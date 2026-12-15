@@ -111,6 +111,12 @@ class LayerCallContract(msgspec.Struct, frozen=True, kw_only=True):
 _LOOPABLE_ARCHITECTURES: Dict[str, LayerCallContract] = {
     "GptOssForCausalLM": LayerCallContract(per_layer_args=("capture_output",)),
     "LlamaForCausalLM": LayerCallContract(per_layer_args=("capture_output",)),
+    "MiMoV2ForCausalLM": LayerCallContract(
+        per_layer_args=("captured_last_layer_outputs",)
+    ),
+    "MiMoV2FlashForCausalLM": LayerCallContract(
+        per_layer_args=("captured_last_layer_outputs",)
+    ),
     "Qwen2ForCausalLM": LayerCallContract(per_layer_args=("capture_output",)),
     "Qwen3ForCausalLM": LayerCallContract(
         per_layer_args=("capture_output", "post_residual_addition")

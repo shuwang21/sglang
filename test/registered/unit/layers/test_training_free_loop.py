@@ -775,12 +775,49 @@ class TestCallContract(CustomTestCase):
 
 
 class TestListedArchitectureLayers(CustomTestCase):
+    def test_mimo_loop_and_capture_guard(self):
+        class MiMoLayer(ToyLayer):
+            def forward(
+                self,
+                positions,
+                hidden_states,
+                forward_batch,
+                captured_last_layer_outputs=None,
+            ):
+                return super().forward(positions, hidden_states, forward_batch)
+
+        for arch in ("MiMoV2ForCausalLM", "MiMoV2FlashForCausalLM"):
+            with self.subTest(architecture=arch):
+                calls = []
+                loop = StackLoop(
+                    rule=TrainingFreeLoop(config=_config(end=4, mode="block")),
+                    contract=loopable_call_contract([arch]),
+                )
+                layers = _layer_list(
+                    [MiMoLayer(i, calls) for i in range(5)],
+                    loop=loop,
+                    num_hidden_layers=5,
+                    start_layer=0,
+                    end_layer=5,
+                )
+                positions, x = _inputs()
+                batch = _batch()
+                residual_batch.start(batch)
+                for i in range(5):
+                    x = layers[i](positions, x, batch, captured_last_layer_outputs=None)
+                self.assertEqual(calls, [0, 1, 2, 3, 2, 3, 2, 3, 4])
+                with self.assertRaisesRegex(
+                    NotImplementedError, "captured_last_layer_outputs"
+                ):
+                    layers[2](positions, x, batch, captured_last_layer_outputs=[])
+
     def test_decoder_layers_take_the_contract_arguments(self):
         # A renamed argument would bypass the per-layer check or the binding.
         import inspect
 
         from sglang.srt.models.gpt_oss import GptOssDecoderLayer
         from sglang.srt.models.llama import LlamaDecoderLayer
+        from sglang.srt.models.mimo_v2 import MiMoV2DecoderLayer
         from sglang.srt.models.qwen2 import Qwen2DecoderLayer
         from sglang.srt.models.qwen3 import Qwen3DecoderLayer
         from sglang.srt.models.qwen3_moe import Qwen3MoeDecoderLayer
@@ -788,6 +825,8 @@ class TestListedArchitectureLayers(CustomTestCase):
         for architecture, layer_cls in (
             ("GptOssForCausalLM", GptOssDecoderLayer),
             ("LlamaForCausalLM", LlamaDecoderLayer),
+            ("MiMoV2ForCausalLM", MiMoV2DecoderLayer),
+            ("MiMoV2FlashForCausalLM", MiMoV2DecoderLayer),
             ("Qwen2ForCausalLM", Qwen2DecoderLayer),
             ("Qwen3ForCausalLM", Qwen3DecoderLayer),
             ("Qwen3MoeForCausalLM", Qwen3MoeDecoderLayer),
