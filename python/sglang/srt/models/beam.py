@@ -51,7 +51,12 @@ from sglang.srt.layers.dp_attention import (
     get_global_dp_buffer,
     get_local_dp_buffer,
 )
+from sglang.srt.layers.layer_boundary import append_stages, declare_attn, declare_ffn
+from sglang.srt.layers.layer_boundary.layout import input_scattered_configured
+from sglang.srt.layers.layer_boundary.residual import batch as residual_batch
+from sglang.srt.layers.layer_boundary.residual.post_norm import PostNormAdd
 from sglang.srt.layers.layernorm import RMSNorm
+from sglang.srt.layers.layernorm_sp import layernorm_sp_enabled
 from sglang.srt.layers.linear import (
     ColumnParallelLinear,
     MergedColumnParallelLinear,
@@ -72,7 +77,10 @@ from sglang.srt.layers.moe import (
 from sglang.srt.layers.moe.ep_moe.layer import get_moe_impl_class
 from sglang.srt.layers.moe.fused_moe_triton.layer import FusedMoE
 from sglang.srt.layers.moe.topk import TopK, TopKOutputFormat
-from sglang.srt.layers.moe.utils import RoutingMethodType
+from sglang.srt.layers.moe.utils import (
+    RoutingMethodType,
+    is_moe_input_scattered_across_dp_ranks,
+)
 from sglang.srt.layers.qk_norm import apply_qk_norm
 from sglang.srt.layers.quantization.base_config import QuantizationConfig
 from sglang.srt.layers.quantization.compressed_tensors.utils import should_ignore_layer
@@ -126,6 +134,17 @@ def depth_scaled_residual(
     branch = branch * branch_scale
     residual = residual * residual_scale
     return branch + residual
+
+
+class _BeamPostNormAdd(PostNormAdd):
+    outlives_layer = False
+
+    def __init__(self, norm, scales, *, applied_at_exit=False):
+        super().__init__(norm, applied_at_exit=applied_at_exit)
+        self.scales = scales
+
+    def update(self, hidden_states, residual):
+        return depth_scaled_residual(self.norm(hidden_states), residual, self.scales)
 
 
 def _can_fuse_qk_norm_rope(head_dim: int) -> bool:
@@ -262,6 +281,8 @@ class BeamMLP(nn.Module):
         config: BeamConfig,
         prefix: str = "",
         quant_config: Optional[QuantizationConfig] = None,
+        *,
+        stage_boundaries: bool = False,
     ):
         super().__init__()
         self.gate_up_proj = MergedColumnParallelLinear(
@@ -276,6 +297,7 @@ class BeamMLP(nn.Module):
             config.hidden_size,
             bias=False,
             quant_config=quant_config,
+            reduce_results=not stage_boundaries,
             prefix=add_prefix("down_proj", prefix),
         )
         self.act_fn = BeamSiluAndMul()
@@ -523,6 +545,8 @@ class BeamAttention(nn.Module):
         quant_config: Optional[QuantizationConfig] = None,
         prefix: str = "",
         rotary_emb: BeamRotaryEmbedding | None = None,
+        *,
+        stage_boundaries: bool = False,
     ):
         super().__init__()
         self.tp_rank = get_parallel().attn_tp_rank
@@ -593,6 +617,7 @@ class BeamAttention(nn.Module):
             quant_config=quant_config,
             parallel_group="attn_tp",
             use_dp_attention_reduce=True,
+            reduce_results=not stage_boundaries,
             prefix=add_prefix("o_proj", prefix),
         )
         self.q_norm = RMSNorm(self.head_dim, eps=config.rms_norm_eps)
@@ -700,6 +725,8 @@ class BeamDecoderLayer(nn.Module):
         prefix: str = "",
         rotary_emb: BeamRotaryEmbedding | None = None,
         quant_config: Optional[QuantizationConfig] = None,
+        *,
+        stage_boundaries: bool = False,
     ):
         super().__init__()
         self.layer_id = layer_id
@@ -723,9 +750,15 @@ class BeamDecoderLayer(nn.Module):
             quant_config=quant_config,
             prefix=add_prefix("self_attn", prefix),
             rotary_emb=rotary_emb,
+            stage_boundaries=stage_boundaries,
         )
         self.mlp = (
-            BeamMLP(config, prefix=add_prefix("mlp", prefix), quant_config=quant_config)
+            BeamMLP(
+                config,
+                prefix=add_prefix("mlp", prefix),
+                quant_config=quant_config,
+                stage_boundaries=stage_boundaries,
+            )
             if config.mlp_layer_types[layer_id] == "dense"
             else BeamMoE(
                 config,
@@ -753,6 +786,38 @@ class BeamDecoderLayer(nn.Module):
                 get_moe_a2a_backend().is_flashinfer_megamoe()
                 or should_use_flashinfer_cutlass_moe_fp4_allgather()
             )
+        )
+        self.stage_boundaries = stage_boundaries
+        if stage_boundaries:
+            attn, ffn = self.stage_facts(
+                config,
+                layer_id,
+                attn_update=_BeamPostNormAdd(
+                    self.post_attention_layernorm, self.attn_residual_scales
+                ),
+                ffn_update=_BeamPostNormAdd(
+                    self.post_feedforward_layernorm,
+                    self.mlp_residual_scales,
+                    applied_at_exit=True,
+                ),
+            )
+            self.attn_boundary, self.ffn_boundary = append_stages(
+                (attn, self.input_layernorm), (ffn, self.pre_feedforward_layernorm)
+            )
+
+    @staticmethod
+    def stage_facts(config, layer_id, *, attn_update=None, ffn_update=None):
+        sparse = config.mlp_layer_types[layer_id] != "dense"
+        return (
+            declare_attn(
+                update=attn_update or _BeamPostNormAdd(None, None),
+                gathers_attn_tp_input=False,
+            ),
+            declare_ffn(
+                sparse=sparse,
+                dense_tp_size=None if sparse else get_parallel().tp_size,
+                update=ffn_update or _BeamPostNormAdd(None, None, applied_at_exit=True),
+            ),
         )
 
     def _forward_mlp(
@@ -799,6 +864,15 @@ class BeamDecoderLayer(nn.Module):
         forward_batch: ForwardBatch,
         ssmax_scale: torch.Tensor | None,
     ):
+        if self.stage_boundaries:
+            hidden_states = self.attn_boundary.prepare(hidden_states, forward_batch)
+            hidden_states = self.self_attn(
+                positions, hidden_states, forward_batch, ssmax_scale
+            )
+            hidden_states = self.attn_boundary.finish(hidden_states, forward_batch)
+            hidden_states = self.ffn_boundary.prepare(hidden_states, forward_batch)
+            hidden_states = self.mlp(hidden_states, skip_all_reduce=True)
+            return self.ffn_boundary.finish(hidden_states, forward_batch)
         residual = hidden_states
         hidden_states = self.input_layernorm(hidden_states)
         hidden_states = self.self_attn(
@@ -955,14 +1029,37 @@ class BeamModel(nn.Module):
             if "sliding_attention" in config.layer_types
             else None
         )
+        # Keep Beam's cross-layer fusion and row-dispatched MoE on their
+        # existing paths until the shared boundaries can run their kernels.
+        parallel = get_parallel()
+        offload = get_exec().offload
+        offloads_weights = offload.cpu_offload_gb > 0 or offload.offload_group_size > 0
+        self.stage_boundaries = (
+            offloads_weights
+            and parallel.attn_cp_size == parallel.moe_dp_size == 1
+            and not layernorm_sp_enabled()
+            and not input_scattered_configured()
+            and not is_moe_input_scattered_across_dp_ranks()
+            and (parallel.moe_ep_size == 1 or parallel.moe_tp_size == 1)
+        )
         self.layers, self.start_layer, self.end_layer = make_layers(
             config.num_hidden_layers,
             lambda idx, prefix: BeamDecoderLayer(
-                config, idx, prefix, rotary_emb=rotary_emb, quant_config=quant_config
+                config,
+                idx,
+                prefix,
+                rotary_emb=rotary_emb,
+                quant_config=quant_config,
+                stage_boundaries=self.stage_boundaries,
             ),
             pp_rank=self.pp_group.rank_in_group,
             pp_size=self.pp_group.world_size,
             prefix=add_prefix("layers", prefix),
+            stage_facts=(
+                partial(BeamDecoderLayer.stage_facts, config)
+                if self.stage_boundaries
+                else None
+            ),
         )
         self.norm = (
             RMSNorm(config.hidden_size, eps=config.rms_norm_eps)
@@ -985,11 +1082,7 @@ class BeamModel(nn.Module):
         # Offload wrappers load weights through each layer's regular forward.
         # Fusing across layer boundaries would bypass those wrappers.
         # A custom PP partition can leave a stage with no layer to fuse from.
-        self.fuse_layers = (
-            get_exec().offload.cpu_offload_gb <= 0
-            and get_exec().offload.offload_group_size <= 0
-            and self.start_layer < self.end_layer
-        )
+        self.fuse_layers = not offloads_weights and self.start_layer < self.end_layer
         # FlashInfer's all-reduce serves this token band once set up, on the
         # first eager forward (see _flashinfer_ar_for).
         self._flashinfer_ar_tokens = (
@@ -1150,9 +1243,16 @@ class BeamModel(nn.Module):
         input_embeds: Optional[torch.Tensor] = None,
         pp_proxy_tensors: Optional[PPProxyTensors] = None,
     ):
+        use_boundaries = self.stage_boundaries and self.start_layer < self.end_layer
         if self.pp_group.is_first_rank:
             hidden_states = (
                 self.embed_tokens(input_ids) if input_embeds is None else input_embeds
+            )
+            if use_boundaries:
+                residual_batch.start(forward_batch)
+        elif use_boundaries:
+            hidden_states = self.layers[self.start_layer].attn_boundary.from_pp(
+                pp_proxy_tensors, forward_batch
             )
         else:
             hidden_states = pp_proxy_tensors["hidden_states"]
@@ -1171,7 +1271,11 @@ class BeamModel(nn.Module):
                 # The post-layer residual stream, before the final norm.
                 aux_hidden_states.append(hidden_states)
         if not self.pp_group.is_last_rank:
+            if use_boundaries:
+                return residual_batch.to_pp(hidden_states, forward_batch)
             return PPProxyTensors({"hidden_states": hidden_states})
+        if use_boundaries:
+            hidden_states = residual_batch.take_output(hidden_states, forward_batch)
         hidden_states = self.norm(hidden_states)
         if self.layers_to_capture:
             return hidden_states, aux_hidden_states

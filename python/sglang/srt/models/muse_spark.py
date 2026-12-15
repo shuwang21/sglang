@@ -66,6 +66,21 @@ from sglang.srt.layers.dp_attention import (
     get_local_dp_buffer,
     is_dp_attention_enabled,
 )
+from sglang.srt.layers.layer_boundary import (
+    SumGroup,
+    append_stages,
+    declare_attn,
+    declare_ffn,
+    layer_stack,
+)
+from sglang.srt.layers.layer_boundary.layout import input_scattered_configured
+from sglang.srt.layers.layer_boundary.output import SumImplementation
+from sglang.srt.layers.layer_boundary.residual import batch as residual_batch
+from sglang.srt.layers.layer_boundary.residual.add_norm import REPLACE_AT_EXIT
+from sglang.srt.layers.layer_boundary.residual.post_norm import (
+    CallbackReadout,
+    PostNormAdd,
+)
 from sglang.srt.layers.linear import (
     MergedColumnParallelLinear,
     QKVParallelLinear,
@@ -406,6 +421,21 @@ def _fused_norm_boundary(
     )
 
 
+class _SparkPostNormGate(PostNormAdd):
+    def __init__(self, norm, gate):
+        super().__init__(norm)
+        self.gate = gate
+
+    def update(self, hidden_states, residual):
+        return self.gate(residual, self.norm(hidden_states))
+
+
+def _sum_attention_output(hidden_states, forward_batch):
+    if hidden_states.shape[0] == 0:
+        return hidden_states
+    return get_parallel().attn_tp_group.all_reduce(hidden_states)
+
+
 class MuseSpark1xRouter(nn.Module):
     """Router stored in HF linear layout: ``[experts, hidden]``."""
 
@@ -449,7 +479,14 @@ class MuseSpark1xRouter(nn.Module):
 
 
 class MuseSpark1xAttention(nn.Module):
-    def __init__(self, config: MuseSparkTextConfig, layer_idx: int, prefix: str):
+    def __init__(
+        self,
+        config: MuseSparkTextConfig,
+        layer_idx: int,
+        prefix: str,
+        *,
+        reduce_results: bool = True,
+    ):
         super().__init__()
         self.layer_idx = layer_idx
         self.hidden_size = config.hidden_size
@@ -511,7 +548,7 @@ class MuseSpark1xAttention(nn.Module):
             input_size=config.num_attention_heads * self.head_dim,
             output_size=config.hidden_size,
             bias=False,
-            reduce_results=True,
+            reduce_results=reduce_results,
             quant_config=None,
             prefix=add_prefix("o_proj", prefix),
             parallel_group="attn_tp",
@@ -649,7 +686,9 @@ class MuseSpark1xAttention(nn.Module):
 
 
 class MuseSpark1xMLP(nn.Module):
-    def __init__(self, config: MuseSparkTextConfig, prefix: str):
+    def __init__(
+        self, config: MuseSparkTextConfig, prefix: str, *, reduce_results: bool = True
+    ):
         super().__init__()
         self.gate_up_proj = MergedColumnParallelLinear(
             input_size=config.hidden_size,
@@ -662,6 +701,7 @@ class MuseSpark1xMLP(nn.Module):
             input_size=config.intermediate_size,
             output_size=config.hidden_size,
             bias=False,
+            reduce_results=reduce_results,
             quant_config=None,
             prefix=add_prefix("down_proj", prefix),
         )
@@ -1273,12 +1313,17 @@ class MuseSpark1xDecoderLayer(nn.Module):
         nvfp4_checkpoint: bool,
         prefix: str,
         quant_config: Optional[QuantizationConfig] = None,
+        *,
+        use_boundaries: bool = False,
     ):
         super().__init__()
         self.layer_idx = layer_idx
         self.operator_dtype = config.dtype
         self.self_attn = MuseSpark1xAttention(
-            config, layer_idx, add_prefix("self_attn", prefix)
+            config,
+            layer_idx,
+            add_prefix("self_attn", prefix),
+            reduce_results=not use_boundaries,
         )
         self.post_attn_norm = MuseSpark1xRMSNorm(
             config.hidden_size,
@@ -1317,7 +1362,9 @@ class MuseSpark1xDecoderLayer(nn.Module):
                 quant_config,
             )
             if self.is_moe_layer
-            else MuseSpark1xMLP(config, add_prefix("mlp", prefix))
+            else MuseSpark1xMLP(
+                config, add_prefix("mlp", prefix), reduce_results=not use_boundaries
+            )
         )
         residual_cls = MuseSpark1xNormPreservingResidualConnection
         self.post_attention_residual_gate = residual_cls(
@@ -1335,6 +1382,37 @@ class MuseSpark1xDecoderLayer(nn.Module):
             self.pre_feedforward_layernorm,
         )
         self._fused_ffn_boundary = None
+        self.attn_boundary = self.ffn_boundary = None
+        if use_boundaries:
+            # The existing FFN epilogue also produces the next attention input.
+            # A local stack keeps that fused handoff usable at the graph tail.
+            with layer_stack():
+                self.attn_boundary, self.ffn_boundary = append_stages(
+                    (
+                        declare_attn(
+                            read=CallbackReadout(),
+                            update=_SparkPostNormGate(
+                                self.post_attn_norm, self.post_attention_residual_gate
+                            ),
+                            gathers_attn_tp_input=False,
+                            sum_impl=SumImplementation(_sum_attention_output),
+                        ),
+                        None,
+                    ),
+                    (
+                        declare_ffn(
+                            read=CallbackReadout(),
+                            sparse=self.is_moe_layer,
+                            dense_tp_size=(
+                                None if self.is_moe_layer else get_parallel().tp_size
+                            ),
+                            output_complete=True,
+                            input_on_attention_rows=self.is_moe_layer,
+                            update=REPLACE_AT_EXIT,
+                        ),
+                        None,
+                    ),
+                )
 
     @staticmethod
     def _is_moe_layer(config: MuseSparkTextConfig, layer_idx: int) -> bool:
@@ -1362,6 +1440,21 @@ class MuseSpark1xDecoderLayer(nn.Module):
         rows: Optional[torch.Tensor] = None,
     ) -> Tuple[torch.Tensor, Optional[torch.Tensor]]:
         """Returns the updated residual stream and the next layer's attention input."""
+        if self.attn_boundary is None:
+            return self._forward(positions, stream, attn_input, forward_batch, rows)
+        residual_batch.set_written(stream, forward_batch)
+        try:
+            return self._forward(positions, stream, attn_input, forward_batch, rows)
+        finally:
+            residual_batch.clear(forward_batch)
+
+    def _forward(self, positions, stream, attn_input, forward_batch, rows):
+        if self.attn_boundary is not None:
+            attn_input = self.attn_boundary.prepare(
+                stream,
+                forward_batch,
+                read_context=lambda _, residual: (attn_input, residual),
+            )
         sp = get_forward().sp_active
         attn_output = self.self_attn(positions, attn_input, forward_batch, rows)
         if rows is not None:
@@ -1370,6 +1463,30 @@ class MuseSpark1xDecoderLayer(nn.Module):
                 if sp
                 else stream[rows]
             )
+            if self.attn_boundary is not None:
+                residual_batch.set_written(stream, forward_batch)
+        if self.attn_boundary is None:
+            (ffn_input, router_input), stream = self._read_ffn(attn_output, stream)
+        else:
+            attn_output = self.attn_boundary.finish(attn_output, forward_batch)
+            ffn_input, router_input = self.ffn_boundary.prepare(
+                attn_output, forward_batch, read_context=self._read_ffn
+            )
+            stream = residual_batch.written_residual(forward_batch)
+        if self.is_moe_layer:
+            ffn_output = self.mlp(ffn_input, router_input, forward_batch)
+        else:
+            ffn_output = self.mlp(ffn_input)
+            if self.ffn_boundary is not None and ffn_output.shape[0]:
+                ffn_output = self.ffn_boundary.sum_part(
+                    ffn_output, forward_batch, SumGroup.TP
+                )
+        stream, next_attn_input = self._finish_ffn(ffn_output, stream)
+        if self.ffn_boundary is not None:
+            stream = self.ffn_boundary.finish(stream, forward_batch)
+        return stream, next_attn_input
+
+    def _read_ffn(self, attn_output, stream):
         router_dtype = self._router_dtype
         if router_dtype is not None and _use_split_bf16_router(attn_output.shape[0]):
             router_dtype = None
@@ -1379,10 +1496,9 @@ class MuseSpark1xDecoderLayer(nn.Module):
             branch_dtype=self.operator_dtype,
             router_dtype=router_dtype,
         )
-        if self.is_moe_layer:
-            ffn_output = self.mlp(ffn_input, router_input, forward_batch)
-        else:
-            ffn_output = self.mlp(ffn_input)
+        return (ffn_input, router_input), stream
+
+    def _finish_ffn(self, ffn_output, stream):
         # A TP-sliced branch means the unpooler gather was deferred to the FFN boundary.
         if ffn_output.shape[-1] != stream.shape[-1]:
             next_attn_input, stream = all_gather_norm_residual(
@@ -1459,6 +1575,12 @@ class MuseSpark1xModel(nn.Module):
         # torch.cuda.Stream() raises outright in a CPU-only build, so the CPU
         # path never builds one; _forward_experts skips the overlap there.
         side_stream = None if _is_cpu else torch.cuda.Stream()
+        parallel = get_parallel()
+        use_boundaries = (
+            parallel.attn_dp_size == parallel.attn_cp_size == 1
+            and not layernorm_sp.layernorm_sp_enabled()
+            and not input_scattered_configured()
+        )
         for layer_idx in range(config.num_hidden_layers):
             layer_prefix = add_prefix(f"layers.{layer_idx}", prefix)
             layer = MuseSpark1xDecoderLayer(
@@ -1467,6 +1589,7 @@ class MuseSpark1xModel(nn.Module):
                 _uses_nvfp4_experts(quant_config, layer_prefix),
                 layer_prefix,
                 quant_config,
+                use_boundaries=use_boundaries,
             )
             if layer.is_moe_layer:
                 layer.mlp.side_stream = side_stream

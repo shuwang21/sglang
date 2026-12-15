@@ -122,9 +122,11 @@ def _row_layouts(variant):
     return axes, attention, local, Layout.sharded_over(axis_sizes=axes)
 
 
-def _ffn_on_rank_rows(sparse, dense_tp_size) -> bool:
+def _ffn_on_rank_rows(sparse, dense_tp_size, input_on_attention_rows=False) -> bool:
     """Whether an FFN computes on this rank's own rows (its attention-TP slice
     of them, or an unpadded batch's rows) rather than on the attention's."""
+    if input_on_attention_rows:
+        return False
     if sparse:
         return is_moe_input_scattered_across_dp_ranks()
     if dense_tp_size is None:
@@ -143,6 +145,7 @@ def _resolve_ffn(
     update=PLAIN_ADD,
     dense_tp_size=None,
     output_complete=False,
+    input_on_attention_rows=False,
     output_on_cp_shards=False,
     terminal_accepts_update=False,
 ):
@@ -168,12 +171,12 @@ def _resolve_ffn(
     use_reduce_scatterv = strategy in ("rsv", "rs+rsv") and can_move_output
     cp_shards = _prefill_cp_shards_tokens()
     axes, attention, local, full = _row_layouts(variant)
-    on_rank_rows = _ffn_on_rank_rows(sparse, dense_tp_size)
-    if variant is BatchVariant.UNPADDED and on_rank_rows:
+    on_rank_rows = _ffn_on_rank_rows(sparse, dense_tp_size, input_on_attention_rows)
+    if input_on_attention_rows or (variant is BatchVariant.UNPADDED and on_rank_rows):
         # Rows that do not divide over attention TP stay whole: the FFN runs on
         # the attention's rows (an a2a MoE dispatches them from every
         # attention-TP rank) and its output is complete, as a2a's combine or
-        # local compute leaves it.
+        # local compute leaves it. Some MoEs always dispatch these rows themselves.
         return (
             StageContract(
                 InputContract(attention, read=read),
@@ -324,7 +327,7 @@ class StageDeclaration:
         exit_rows: Required FFN output rows at the layer or branch exit.
         writes_at_handoff: Whether this FFN writes its output into the residual
             at its exit because the next stage is on another pipeline rank.
-        output_complete: Whether the FFN's compute completes its own output
+        output_complete: Whether the compute completes its own output
             sum, so the exit owes none. For an FFN whose output sum is fused
             with a reduction its computation needs anyway.
         output_on_cp_shards: Whether, on a CP extend whose FFN input is
@@ -373,6 +376,7 @@ class StageDeclaration:
     exit_rows: Optional[ExitRows] = None
     writes_at_handoff: bool = False
     output_complete: bool = False
+    input_on_attention_rows: bool = False
     output_on_cp_shards: bool = False
     attn_tp_gather: Optional[Callable] = None
     sum_impl: Optional[SumImplementation] = None
@@ -389,6 +393,10 @@ class StageDeclaration:
                 raise TypeError("stage sources must be declarations")
         _check_update(self.update)
         _check_read(self.read)
+        if self.input_on_attention_rows and not (
+            self.kind is StageKind.FFN and self.sparse and self.output_complete
+        ):
+            raise ValueError("internal MoE row dispatch requires a complete output")
         if self.output_on_cp_shards and not (
             self.kind is StageKind.FFN
             and self.sparse
@@ -487,6 +495,7 @@ def declare_attn(
     in_token_order=False,
     sum_impl=None,
     row_transport=None,
+    output_complete=False,
 ):
     """Declare attention or a mixer; construct its executable boundary later.
 
@@ -510,6 +519,8 @@ def declare_attn(
             stage's input completes the sum and takes this rank's shard back.
             Requires ALWAYS_PARTIAL.
         sum_impl: Model-specific implementation of the declared output sum.
+        output_complete: The compute completes its output in a model-specific
+            projection or collective, before handing it to the boundary.
 
 
     Returns:
@@ -534,6 +545,7 @@ def declare_attn(
         in_token_order=in_token_order,
         sum_impl=sum_impl,
         row_transport=row_transport,
+        output_complete=output_complete,
     )
 
 
@@ -547,6 +559,7 @@ def declare_ffn(
     dense_tp_size=None,
     exit_rows=None,
     output_complete=False,
+    input_on_attention_rows=False,
     output_on_cp_shards=False,
     sum_impl=None,
     row_transport=None,
@@ -566,6 +579,8 @@ def declare_ffn(
             the adjacent FFN kinds and TBO configuration.
         output_complete: Whether the compute completes its own output sum,
             fused with a reduction it needs anyway; the exit then owes none.
+        input_on_attention_rows: The MoE takes attention rows and selects
+            its own local expert input rows internally.
         output_on_cp_shards: Whether the compute returns only this rank's CP
             rows of a CP extend's gathered input (see StageDeclaration).
         sum_impl: Model-specific implementation and deferral eligibility of
@@ -584,6 +599,7 @@ def declare_ffn(
         dense_tp_size=dense_tp_size,
         exit_rows=exit_rows or tbo_exit_rows(sparse, next_layer_sparse),
         output_complete=output_complete,
+        input_on_attention_rows=input_on_attention_rows,
         output_on_cp_shards=output_on_cp_shards,
         sum_impl=sum_impl,
         row_transport=row_transport,
@@ -613,7 +629,9 @@ def _reject_unsupported(stage, cp_policy):
             )
     if stage.kind is StageKind.FFN and stage.sparse and parallel.attn_cp_size > 1:
         _reject_unsupported_cp_moe(
-            _ffn_on_rank_rows(stage.sparse, stage.dense_tp_size),
+            _ffn_on_rank_rows(
+                stage.sparse, stage.dense_tp_size, stage.input_on_attention_rows
+            ),
             _prefill_cp_shards_tokens(),
             cp_policy,
         )
@@ -744,6 +762,7 @@ def _resolve_stage(
             update=stage.update,
             dense_tp_size=stage.dense_tp_size,
             output_complete=stage.output_complete,
+            input_on_attention_rows=stage.input_on_attention_rows,
             output_on_cp_shards=stage.output_on_cp_shards,
             terminal_accepts_update=stage.terminal
             and takes_pending_update(final_read, stage.update),
@@ -813,6 +832,7 @@ def _resolve_stage(
         if get_parallel().attn_dp_size > 1:
             raise NotImplementedError("a token-order attention under attention DP")
         compute_rows = full
+    owes = owes and not stage.output_complete
     declaration = StageContract(
         InputContract(
             compute_rows,
@@ -964,7 +984,9 @@ def _connect_line(
             )
             or (
                 stage.kind is StageKind.FFN
-                and _ffn_on_rank_rows(stage.sparse, stage.dense_tp_size)
+                and _ffn_on_rank_rows(
+                    stage.sparse, stage.dense_tp_size, stage.input_on_attention_rows
+                )
             )
         )
         for stage in (before, *line, after)
@@ -1241,7 +1263,11 @@ def _handed_off(declaration):
         exit_rows=ExitRows.ATTENTION,
         writes_at_handoff=(
             declaration.row_transport is not None
-            or _ffn_on_rank_rows(declaration.sparse, declaration.dense_tp_size)
+            or _ffn_on_rank_rows(
+                declaration.sparse,
+                declaration.dense_tp_size,
+                declaration.input_on_attention_rows,
+            )
         ),
     )
 
@@ -1265,7 +1291,11 @@ def _return_before_trailing_attention(line):
         if (
             trailing
             and declaration.kind is StageKind.FFN
-            and _ffn_on_rank_rows(declaration.sparse, declaration.dense_tp_size)
+            and _ffn_on_rank_rows(
+                declaration.sparse,
+                declaration.dense_tp_size,
+                declaration.input_on_attention_rows,
+            )
         ):
             line[index] = replace(declaration, exit_rows=ExitRows.ATTENTION)
         break

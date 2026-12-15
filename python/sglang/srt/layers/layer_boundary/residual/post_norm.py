@@ -82,3 +82,25 @@ class PlainReadout:
 
 
 PLAIN_READOUT = PlainReadout()
+
+
+class CallbackReadout(PlainReadout):
+    """Bind a model's residual read for one stage invocation.
+
+    The callback takes the completed producer output (or None for a
+    written stream) and the residual, and returns (compute_input, residual).
+    """
+
+    def __init__(self, callback=None):
+        self.callback = callback
+
+    def bind(self, forward_batch, context):
+        if context is None:
+            raise ValueError("callback residual read requires a read_context")
+        return CallbackReadout(context)
+
+    def read(self, residual, norm, quant_format="", post_residual_addition=None):
+        return self.callback(None, residual)
+
+    def update_and_read(self, update, hidden_states, residual, norm, **kwargs):
+        return self.callback(hidden_states, residual)

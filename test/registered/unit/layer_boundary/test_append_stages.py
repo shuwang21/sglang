@@ -25,7 +25,10 @@ from sglang.srt.layers.layer_boundary.layout import SumGroup
 from sglang.srt.layers.layer_boundary.ops import (
     keep_output,
 )
+from sglang.srt.layers.layer_boundary.output import SumImplementation
 from sglang.srt.layers.layer_boundary.residual import batch as residual_batch
+from sglang.srt.layers.layer_boundary.residual.add_norm import REPLACE_AT_EXIT
+from sglang.srt.layers.layer_boundary.residual.post_norm import CallbackReadout
 from sglang.srt.layers.layer_boundary.residual.stream import DeclaredSum
 from sglang.srt.layers.utils.layer_list import make_layers
 from sglang.srt.model_executor.forward_batch_info import PPProxyTensors
@@ -485,6 +488,189 @@ class TestValuesAcrossAPipelineCut(CustomTestCase):
     partials. So the sending rank completes, once, every sum its output still
     owes; the receiving rank sums nothing it receives, and adds the residual
     once."""
+
+    def test_callback_read_uses_complete_rows_before_internal_moe_dispatch(self):
+        inputs = torch.arange(CUT_ROWS * 4, dtype=torch.float32).view(-1, 4)
+
+        for compute_completes in (False, True):
+            with self.subTest(compute_completes=compute_completes):
+
+                def run(state):
+                    def sum_output(output, batch):
+                        return state.parallel.attn_tp_group.all_reduce(output)
+
+                    with BINDING, layer_stack():
+                        attn, ffn = append_stages(
+                            (
+                                declare_attn(
+                                    read=CallbackReadout(),
+                                    output_complete=compute_completes,
+                                    sum_impl=(
+                                        None
+                                        if compute_completes
+                                        else SumImplementation(sum_output)
+                                    ),
+                                ),
+                                None,
+                            ),
+                            (
+                                declare_ffn(
+                                    read=CallbackReadout(),
+                                    sparse=True,
+                                    input_on_attention_rows=True,
+                                    output_complete=True,
+                                    update=REPLACE_AT_EXIT,
+                                ),
+                                None,
+                            ),
+                        )
+                    batch = cut_batch()
+                    residual = inputs.clone()
+                    residual_batch.set_written(residual, batch)
+                    hidden = attn.prepare(
+                        residual, batch, read_context=lambda _, r: (2 * r, r)
+                    )
+                    output = (
+                        3 * hidden if compute_completes else (state.rank + 1) * hidden
+                    )
+                    pending = attn.finish(output, batch)
+                    hidden = ffn.prepare(
+                        pending, batch, read_context=lambda a, r: (a + r, r)
+                    )
+                    hidden = ffn.finish(hidden + 1, batch)
+                    return residual_batch.take_output(hidden, batch)
+
+                outputs, states = self.run_world(
+                    run, attn_tp=2, scattered=False, a2a=True, use_reduce_scatter=False
+                )
+                for output, state in zip(outputs, states, strict=True):
+                    torch.testing.assert_close(output, 7 * inputs + 1)
+                    expected_log = [] if compute_completes else [("all_reduce", "tp")]
+                    self.assertEqual(state.log, expected_log)
+
+    def test_muse_glimmer_sums_before_each_post_norm(self):
+        from sglang.srt.models import muse_glimmer
+
+        inputs = torch.arange(1, CUT_ROWS * 4 + 1, dtype=torch.float32).view(-1, 4)
+        inputs = (inputs / 7).to(torch.bfloat16)
+        config = SimpleNamespace(hidden_size=4, rms_norm_eps=0.1, post_norm_eps=0.5)
+
+        class Norm(nn.Module):
+            def __init__(self, hidden_size, eps):
+                super().__init__()
+                self.eps = eps
+
+            def forward(self, hidden):
+                x = hidden.float()
+                return (
+                    x * torch.rsqrt(x.square().mean(dim=-1, keepdim=True) + self.eps)
+                ).to(hidden.dtype)
+
+        class Attention(nn.Module):
+            def __init__(self, *args, **kwargs):
+                super().__init__()
+
+            def forward(self, positions, hidden, forward_batch):
+                return hidden * (1 + fixture.state().rank)
+
+        class MLP(Attention):
+            def forward(self, hidden):
+                return hidden * (2 + fixture.state().rank)
+
+        def run(state):
+            with BINDING, layer_stack():
+                layers = [
+                    muse_glimmer.MuseGlimmerDecoderLayer(config, i) for i in range(2)
+                ]
+            batch = cut_batch()
+            residual_batch.start(batch)
+            hidden = inputs.clone()
+            for layer in layers:
+                hidden = layer(None, hidden, batch)
+            return residual_batch.take_output(hidden, batch)
+
+        with (
+            patch.object(
+                muse_glimmer, "get_parallel", lambda: fixture.state().parallel
+            ),
+            patch.object(muse_glimmer, "RMSNorm", Norm),
+            patch.object(muse_glimmer, "MuseGlimmerAttention", Attention),
+            patch.object(muse_glimmer, "MuseGlimmerMLP", MLP),
+        ):
+            actual, states = self.run_world(
+                run, attn_tp=2, scattered=False, a2a=False, use_reduce_scatter=False
+            )
+
+        pre_norm = Norm(4, config.rms_norm_eps)
+        post_norm = Norm(4, config.post_norm_eps)
+        expected = inputs
+        for _ in range(2):
+            normed = pre_norm(expected)
+            expected = expected + post_norm(normed + 2 * normed)
+            normed = pre_norm(expected)
+            expected = expected + post_norm(2 * normed + 3 * normed)
+
+        for output, state in zip(actual, states, strict=True):
+            torch.testing.assert_close(output, expected, rtol=0, atol=0)
+            self.assertEqual(state.log, [("all_reduce", "tp")] * 4)
+
+    def test_beam_carries_written_residual_across_pipeline_ranks(self):
+        from sglang.srt.models import beam
+
+        config = SimpleNamespace(
+            hidden_size=4, rms_norm_eps=1e-6, mlp_layer_types=["dense", "sparse"]
+        )
+        inputs = torch.arange(CUT_ROWS * 4, dtype=torch.float32).view(-1, 4) / 7
+        inputs = inputs.to(torch.bfloat16)
+
+        class Attention(nn.Module):
+            def __init__(self, *args, **kwargs):
+                super().__init__()
+
+            def forward(self, positions, hidden, forward_batch, scale):
+                return fixture.attention(hidden, fixture.state())
+
+        class MLP(Attention):
+            def forward(self, hidden, *, skip_all_reduce):
+                assert skip_all_reduce
+                return fixture.dense_mlp(hidden, fixture.state())
+
+        def run(state):
+            facts = partial(beam.BeamDecoderLayer.stage_facts, config)
+            with BINDING:
+                with layer_stack(next_layers=[partial(facts, 1)]):
+                    first = beam.BeamDecoderLayer(config, 0, stage_boundaries=True)
+                with layer_stack(previous_layers=[partial(facts, 0)]):
+                    second = beam.BeamDecoderLayer(config, 1, stage_boundaries=True)
+            batch = cut_batch()
+            residual_batch.start(batch)
+            hidden = first(None, inputs.clone(), batch, None)
+            tensors = self.transported(residual_batch.to_pp(hidden, batch), state)
+            self.assertEqual(set(tensors.tensors), {"hidden_states"})
+            hidden = second.attn_boundary.from_pp(tensors, batch)
+            hidden = second(None, hidden, batch, None)
+            return residual_batch.take_output(hidden, batch)
+
+        with (
+            patch.object(beam, "get_parallel", lambda: fixture.state().parallel),
+            patch.object(beam, "RMSNorm", lambda *a, **kw: nn.Identity()),
+            patch.object(beam, "BeamAttention", Attention),
+            patch.object(beam, "BeamMLP", MLP),
+            patch.object(beam, "BeamMoE", MLP),
+        ):
+            actual, _ = self.run_world(
+                run, attn_tp=2, scattered=False, a2a=False, use_reduce_scatter=False
+            )
+
+        expected = inputs
+        for depth, factor in enumerate((3, 5, 3, 5), start=2):
+            full = factor * expected
+            contribution = 0.25 * full + 0.75 * full
+            expected = contribution * (depth**-0.5) + expected * (
+                ((depth - 1) ** 0.5) / (depth**0.5)
+            )
+        for output in actual:
+            torch.testing.assert_close(output, expected, rtol=0, atol=0)
 
     def run_world(self, forward, *, attn_tp, scattered, a2a, use_reduce_scatter):
         world = fixture.World(attn_tp)

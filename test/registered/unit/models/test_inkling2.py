@@ -16,11 +16,13 @@ from torch import nn
 
 from sglang.srt.configs.inkling2 import Inkling2ModelConfig
 from sglang.srt.layers import logits_processor as logits_module
+from sglang.srt.layers.layer_boundary.residual import batch as residual_batch
 from sglang.srt.layers.logits_processor import LogitsMetadata
 from sglang.srt.layers.quantization.inkling2 import Inkling2QuantConfig
 from sglang.srt.model_executor.forward_mode import ForwardMode
 from sglang.srt.model_loader.utils import set_default_torch_dtype
 from sglang.srt.models.inkling2 import (
+    Inkling2CausalLLM,
     Inkling2ForConditionalGeneration,
     Inkling2LogitsProcessor,
 )
@@ -31,6 +33,7 @@ from sglang.srt.models.inkling_common.inkling2_attn import (
     AttentionSources,
     Inkling2Attention,
 )
+from sglang.srt.models.inkling_common.inkling2_attn_res import Inkling2AttnResState
 from sglang.srt.multimodal.inkling2 import Inkling2ImageProcessor
 from sglang.srt.multimodal.media_io import ImageData
 from sglang.srt.parser.inkling_renderer import render_inkling_messages
@@ -44,6 +47,45 @@ from sglang.test.parallel_groups import publish
 
 register_cpu_ci(est_time=22, suite="base-a-test-cpu")
 register_cuda_ci(est_time=37, stage="base-c", runner_config="4-gpu-gb300")
+
+
+def test_loop_restores_the_prelude_residual_at_each_pass():
+    batch = SimpleNamespace(residual_stream=None)
+    residual = torch.zeros(1, 1)
+    state = Inkling2AttnResState(None, residual)
+    residual_batch.set_written(residual, batch)
+    visited = []
+
+    def layer(state, positions, forward_batch, *, pass_idx=0, messages=None):
+        assert residual_batch.written_residual(forward_batch) is state.partial
+        visited.append((state.partial.item(), pass_idx, messages is not None))
+        state.partial = state.partial + 1
+        residual_batch.stream_of(forward_batch).write(state.partial)
+
+    model = SimpleNamespace(
+        config=SimpleNamespace(
+            loop_core_layers=range(1, 3), loop_config={"num_passes": 3}
+        ),
+        layers=[layer] * 4,
+        attn_res=None,
+        loop_scaled_queries=torch.zeros(1),
+        use_boundaries=True,
+        _capture=lambda *_: None,
+    )
+    result = Inkling2CausalLLM._run_loop(model, state, None, batch, None)
+
+    assert visited == [
+        (0, 0, False),
+        (1, 0, False),
+        (2, 0, False),
+        (1, 1, True),
+        (2, 1, True),
+        (1, 2, True),
+        (2, 2, True),
+        (3, 0, False),
+    ]
+    assert result.partial.item() == 4
+
 
 # The released checkpoint's config.json.
 _RELEASE_CONFIG = {
