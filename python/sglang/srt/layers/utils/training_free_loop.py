@@ -87,6 +87,8 @@ class LoopConfig(msgspec.Struct, frozen=True, kw_only=True, forbid_unknown_field
     decode_mode: Literal["full", "bypass"] = "full"
     cache_strategy: Literal["first", "last", "last_iteration"] = "last_iteration"
 
+    experimental_mhc: bool = False
+
     def __post_init__(self):
         if self.start >= self.end:
             raise ValueError(f"need start < end, got [{self.start}, {self.end})")
@@ -139,6 +141,15 @@ def unsupported_with(
     return names
 
 
+def stack_loop_for_model(config: LoopConfig, hf_config) -> StackLoop:
+    if config.experimental_mhc:
+        from sglang.srt.layers.utils.deepseek_v41_loop import make_mhc_loop
+
+        return make_mhc_loop(config, hf_config)
+    contract = loopable_call_contract(hf_config.architectures or [])
+    return StackLoop(rule=TrainingFreeLoop(config=config), contract=contract)
+
+
 def configured_stack_loop() -> Optional[StackLoop]:
     """The loop the server's ``--training-free-loop`` applies to the served
     model's decoder stack, or None."""
@@ -148,10 +159,8 @@ def configured_stack_loop() -> Optional[StackLoop]:
     config = parse_loop_config(get_model().training_free_loop)
     if config is None:
         return None
-    architectures = process_model_config().hf_config.architectures or []
-    contract = loopable_call_contract(architectures)
     logger.info("training-free loop: %s", config)
-    return StackLoop(rule=TrainingFreeLoop(config=config), contract=contract)
+    return stack_loop_for_model(config, process_model_config().hf_config)
 
 
 def anchored_euler(
