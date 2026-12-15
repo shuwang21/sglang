@@ -39,6 +39,13 @@ class PostNormAdd:
     def update(self, hidden_states, residual):
         return self.norm(hidden_states) + residual
 
+    def snapshot(self, hidden_states, residual):
+        """Apply the update to private output scratch and a copy of the residual."""
+        if residual is None:
+            raise RuntimeError("post-norm snapshot requires a written residual")
+        # A norm or a subclass's scaled update may modify its inputs in place.
+        return self.update(hidden_states, residual.clone())
+
     def slice_residual_attn_tp(self, residual):
         return attn_tp_slice(residual)
 

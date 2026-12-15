@@ -21,6 +21,18 @@ from typing import Callable, NamedTuple, Optional, Protocol, Tuple
 import torch
 
 
+class SnapshotUpdate(Protocol):
+    """Optional capability for non-additive ResidualUpdate implementations."""
+
+    def snapshot(self, hidden_states: torch.Tensor, residual):
+        """Return independent written state without consuming producer metadata.
+
+        The completed contribution is private scratch. The residual (including
+        any invocation metadata it carries) is borrowed and must stay intact.
+        """
+        ...
+
+
 class ResidualUpdate(Protocol):
     """Producer-owned operation writing a contribution into the residual.
 

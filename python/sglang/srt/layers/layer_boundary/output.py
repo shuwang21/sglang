@@ -109,6 +109,10 @@ class DeferredFinalize(msgspec.Struct, frozen=True):
 
         return SumGroup.MOE_OUTPUT
 
+    def snapshot(self) -> torch.Tensor:
+        """Complete privately only when the producer supports replay."""
+        raise NotImplementedError("a finalize handoff requires main-output capture")
+
     def complete(self) -> torch.Tensor:
         """Do the owed work, unfused, and return the complete output."""
         raise NotImplementedError

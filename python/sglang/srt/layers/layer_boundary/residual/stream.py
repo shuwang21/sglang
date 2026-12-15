@@ -83,6 +83,16 @@ class OwedOutput(msgspec.Struct, frozen=True):
     contribution: Contribution
 
 
+def copy_written(value):
+    """Copy a logical state, including any producer-owned read metadata."""
+    if isinstance(value, torch.Tensor):
+        return value.clone()
+    snapshot = getattr(value, "snapshot", None)
+    if not callable(snapshot):
+        raise NotImplementedError("written residual has no snapshot implementation")
+    return snapshot()
+
+
 class ResidualStream:
     """Own residual state for one forward or TBO microbatch.
 
@@ -210,11 +220,20 @@ class ResidualStream:
         self.check(hidden)
         pending = self.pending
         if pending is None:
-            return hidden.clone()
+            return copy_written(hidden)
+        # Only opt-in updates can be replayed without consuming invocation
+        # state. Reject unsupported updates before issuing any collective.
+        snapshot = None
         if not pending.update.is_plain_add:
-            raise NotImplementedError("snapshot requires a plain residual update")
+            snapshot = getattr(pending.update, "snapshot", None)
+            if not callable(snapshot):
+                raise NotImplementedError(
+                    "snapshot requires a plain residual update or a snapshot method"
+                )
         if pending.owed is None:
             value = pending.value
+            if snapshot is not None:
+                value = value.clone()
         elif isinstance(pending.owed, DeclaredSum):
             value = pending.owed.complete(pending.value.clone())
         elif isinstance(pending.owed, UnreducedOutput):
@@ -222,7 +241,9 @@ class ResidualStream:
                 pending.owed, partial=pending.value.clone()
             ).complete()
         else:
-            raise NotImplementedError("a finalize handoff requires main-output capture")
+            value = pending.owed.snapshot()
+        if snapshot is not None:
+            return snapshot(value, self.residual)
         return value.clone() if self.residual is None else value + self.residual
 
     def export(self, hidden, *, takes_handoff=False):

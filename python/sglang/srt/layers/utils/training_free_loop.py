@@ -219,7 +219,7 @@ class TrainingFreeLoop(msgspec.Struct, frozen=True, kw_only=True):
         def pass_from(x: torch.Tensor) -> torch.Tensor:
             # The next add+norm updates the written residual in place, and the
             # caller still reads x.
-            return run_pass(residual_batch.set_written(x.clone(), forward_batch))
+            return run_pass(residual_batch.restore(x, forward_batch))
 
         x = anchored_euler(
             x0=x0,

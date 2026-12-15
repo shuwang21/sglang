@@ -17,7 +17,7 @@ from typing import NamedTuple
 
 from sglang.srt.layers.layer_boundary.output import complete_owed
 from sglang.srt.layers.layer_boundary.residual import access, bind_update
-from sglang.srt.layers.layer_boundary.residual.stream import ResidualStream
+from sglang.srt.layers.layer_boundary.residual.stream import ResidualStream, copy_written
 from sglang.srt.model_executor.forward_batch_info import PPProxyTensors
 
 
@@ -293,6 +293,11 @@ def to_pp(hidden_states, forward_batch):
 
 def snapshot(hidden_states, forward_batch):
     return stream_of(forward_batch).snapshot(hidden_states)
+
+
+def restore(saved, forward_batch):
+    """Re-enter a stack with a private written copy. Reads may consume it."""
+    return set_written(copy_written(saved), forward_batch)
 
 
 def add_to_output(hidden_states, forward_batch, extra):

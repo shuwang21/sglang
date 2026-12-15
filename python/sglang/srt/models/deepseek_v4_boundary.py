@@ -106,6 +106,19 @@ class HcUpdate:
             precomputed=state.stats,
         )
 
+    def snapshot(self, output, state):
+        if not self.layer.boundary_pre_from_prev:
+            return self.post(output, state)
+        # The contribution is already complete. Run only the pure post, without
+        # consuming the live attention fork or preparing a fused next read.
+        hc = self.layer.attn_hc if self.attention else self.layer.ffn_hc
+        stats = state.stats
+        if stats is None:
+            stats = mhc.mix_stats(hc, state.streams)
+        pre, post_mix, comb = stats
+        streams = mhc.post(hc.cfg, output, state.streams, post_mix, comb)
+        return mhc.HcState(streams, pre.clone())
+
     def update(self, output, state):
         return self.post(output, state)
 

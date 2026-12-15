@@ -15,6 +15,7 @@ from sglang.srt.layers.layer_boundary.layout import SumGroup
 from sglang.srt.layers.layer_boundary.residual import batch as residual_batch
 from sglang.srt.layers.layer_boundary.residual.access import from_pp
 from sglang.srt.layers.layer_boundary.residual.add_norm import PLAIN_ADD
+from sglang.srt.layers.layer_boundary.residual.post_norm import PostNormAdd
 from sglang.srt.layers.layer_boundary.residual.stream import (
     DeclaredSum,
     OwedOutput,
@@ -388,6 +389,62 @@ class TestAnchoredEuler(CustomTestCase):
         first = torch.tensor([2.0], dtype=torch.float64)
         got = anchored_euler(x0=x0, first=first, g=lambda x: 3 * x, k=3, anchor_beta=1)
         torch.testing.assert_close(got, first)
+
+
+class TestLoopSnapshot(CustomTestCase):
+    def test_post_norm_round_trip(self):
+        batch = _batch()
+        residual = torch.tensor([3.0])
+        output = torch.tensor([2.0])
+        residual_batch.set_written(residual, batch)
+        stream = residual_batch.stream_of(batch)
+        hidden = stream.record(output, PostNormAdd(lambda x: x.square_()))
+        x = residual_batch.snapshot(hidden, batch)
+        self.assertEqual(x.item(), 7.0)
+        x.add_(1)
+        self.assertEqual(residual_batch.snapshot(hidden, batch).item(), 7.0)
+        self.assertEqual(output.item(), 2.0)
+        self.assertEqual(residual.item(), 3.0)
+        restored = residual_batch.restore(x, batch)
+        self.assertIsNone(residual_batch.stream_of(batch).pending)
+        self.assertEqual(residual_batch.snapshot(restored, batch).item(), 8.0)
+        restored.zero_()
+        self.assertEqual(residual_batch.restore(x, batch).item(), 8.0)
+
+    def test_beam_snapshot_uses_both_scales(self):
+        from sglang.srt.models.beam import _BeamPostNormAdd
+
+        residual = torch.tensor([4.0])
+        output = torch.tensor([3.0])
+        stream = ResidualStream(residual)
+        update = _BeamPostNormAdd(lambda x: x.square_(), (0.5, 2.0))
+        hidden = stream.record(output, update)
+        stream.snapshot(hidden).zero_()
+        self.assertEqual(stream.snapshot(hidden).item(), 12.5)
+        self.assertEqual(residual.item(), 4.0)
+        self.assertEqual(output.item(), 3.0)
+
+    def test_scaled_update_after_declared_sum(self):
+        class Scaled(PostNormAdd):
+            def update(self, hidden_states, residual):
+                return residual.mul_(3).add_(self.norm(hidden_states))
+
+        stream = ResidualStream(torch.tensor([2.0]))
+        output = torch.tensor([1.0])
+        owed = DeclaredSum(group=SumGroup.TP, complete_sum=lambda x: x.mul_(2))
+        hidden = stream.record(output, Scaled(torch.square), declared_sum=owed)
+        self.assertEqual(stream.snapshot(hidden).item(), 10.0)
+        self.assertIs(stream.pending.owed, owed)
+        self.assertEqual(output.item(), 1.0)
+        self.assertEqual(stream.residual.item(), 2.0)
+
+    def test_unsupported_update_rejected_before_sum(self):
+        stream = ResidualStream(torch.tensor([2.0]))
+        owed = DeclaredSum(group=SumGroup.TP, complete_sum=lambda x: self.fail())
+        update = SimpleNamespace(bind=None, is_plain_add=False)
+        hidden = stream.record(torch.tensor([1.0]), update, declared_sum=owed)
+        with self.assertRaisesRegex(NotImplementedError, "plain residual update"):
+            stream.snapshot(hidden)
 
 
 class TestLoop(CustomTestCase):

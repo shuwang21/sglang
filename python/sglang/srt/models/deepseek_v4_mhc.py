@@ -230,6 +230,17 @@ class HcState(msgspec.Struct):
         p = self.streams
         return HcState(post(cfg, p.rows, p.residual, p.post, p.comb), self.pre)
 
+    def snapshot(self) -> HcState:
+        """Own the streams and lagged weights, dropping derived read caches."""
+        if self.streams is None:
+            raise RuntimeError("cannot snapshot a released mHC state")
+        if isinstance(self.streams, HcPending):
+            raise NotImplementedError(
+                "materialize the deferred mHC post before snapshot"
+            )
+        pre = None if self.pre is None else self.pre.clone()
+        return HcState(self.streams.clone(), pre)
+
     def with_residual(self, residual: torch.Tensor) -> HcState:
         """The residual was rewritten: drop ``input`` and ``stats``, both computed
         from the old rows; ``pre`` weights streams, not rows, so it survives."""
