@@ -370,6 +370,19 @@ class MoeFinalize(DeferredFinalize, frozen=True):
     pieces: object = None
     partial: object = None
 
+    def snapshot(self):
+        # Merge, reduction and the replicated add may all reuse operand storage.
+        if self.pieces is None:
+            return MoeFinalize(partial=self.partial.clone()).complete()
+        pieces = self.pieces
+        if not isinstance(pieces.routed, torch.Tensor):
+            raise NotImplementedError("cannot snapshot an opaque MoE finalize handle")
+        private = pieces._replace(
+            routed=pieces.routed.clone(),
+            shared=None if pieces.shared is None else pieces.shared.clone(),
+        )
+        return MoeFinalize(private).complete()
+
     def complete(self, *, reduce=True):
         """Merge the pieces and, with ``reduce``, run the owed MoE sum. A
         replicated shared output is added after that sum; left to a later sum,

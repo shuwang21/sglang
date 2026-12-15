@@ -17,6 +17,39 @@ from sglang.test.ci.ci_register import register_cpu_ci
 register_cpu_ci(est_time=7, suite="base-a-test-cpu")
 
 
+class TestMoeSnapshot(unittest.TestCase):
+    def test_private_merge_and_sum(self):
+        from sglang.srt.layers.layer_boundary.residual.add_norm import PLAIN_ADD
+        from sglang.srt.layers.layer_boundary.residual.stream import ResidualStream
+        from sglang.srt.models.deepseek_v2 import MergedMoEOutput
+
+        routed, shared = torch.tensor([2.0]), torch.tensor([3.0])
+        pieces = MergedMoEOutput(routed, shared, None, 1.0, True)
+        for owed, expected in (
+            (boundary.MoeFinalize(pieces), 8.0),
+            (boundary.MoeFinalize(partial=routed), 5.0),
+        ):
+            stream = ResidualStream(torch.ones(1))
+            hidden = stream.record(owed, PLAIN_ADD)
+            with patch(
+                "sglang.srt.layers.moe.utils.sum_post_experts_output",
+                side_effect=lambda x: x.mul_(2),
+            ) as reduce:
+                self.assertEqual(stream.snapshot(hidden).item(), expected)
+                self.assertIs(stream.pending.owed, owed)
+                self.assertEqual(routed.item(), 2.0)
+                self.assertEqual(shared.item(), 3.0)
+                self.assertEqual(stream.complete(hidden).item(), expected - 1)
+                self.assertEqual(reduce.call_count, 2)
+            routed.fill_(2)
+
+    def test_opaque_finalize_is_not_consumed(self):
+        pieces = SimpleNamespace(routed=object(), get_merged=Mock())
+        with self.assertRaisesRegex(NotImplementedError, "opaque MoE"):
+            boundary.MoeFinalize(pieces).snapshot()
+        pieces.get_merged.assert_not_called()
+
+
 class TestHcConsumer(unittest.TestCase):
     def test_dspark_tap_hands_materialized_stream_to_next_layer(self):
         from sglang.srt.layers.aux_hidden_states import AuxHiddenStatePacker

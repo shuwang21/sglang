@@ -231,7 +231,7 @@ class ResidualStream:
                 pending.owed, partial=pending.value.clone()
             ).complete()
         else:
-            raise NotImplementedError("a finalize handoff requires main-output capture")
+            value = pending.owed.snapshot()
         if snapshot is not None:
             return snapshot(value, self.residual)
         return value.clone() if self.residual is None else value + self.residual
