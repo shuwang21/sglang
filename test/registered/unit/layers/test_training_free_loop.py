@@ -405,9 +405,11 @@ class TestLoopSnapshot(CustomTestCase):
         self.assertEqual(residual_batch.snapshot(hidden, batch).item(), 7.0)
         self.assertEqual(output.item(), 2.0)
         self.assertEqual(residual.item(), 3.0)
-        restored = residual_batch.set_written(x, batch)
+        restored = residual_batch.restore(x, batch)
         self.assertIsNone(residual_batch.stream_of(batch).pending)
         self.assertEqual(residual_batch.snapshot(restored, batch).item(), 8.0)
+        restored.zero_()
+        self.assertEqual(residual_batch.restore(x, batch).item(), 8.0)
 
     def test_beam_snapshot_uses_both_scales(self):
         from sglang.srt.models.beam import _BeamPostNormAdd

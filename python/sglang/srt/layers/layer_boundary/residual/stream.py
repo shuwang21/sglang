@@ -83,6 +83,16 @@ class OwedOutput(msgspec.Struct, frozen=True):
     contribution: Contribution
 
 
+def copy_written(value):
+    """Copy a logical state, including any producer-owned read metadata."""
+    if isinstance(value, torch.Tensor):
+        return value.clone()
+    snapshot = getattr(value, "snapshot", None)
+    if not callable(snapshot):
+        raise NotImplementedError("written residual has no snapshot implementation")
+    return snapshot()
+
+
 class ResidualStream:
     """Own residual state for one forward or TBO microbatch.
 
@@ -210,7 +220,7 @@ class ResidualStream:
         self.check(hidden)
         pending = self.pending
         if pending is None:
-            return hidden.clone()
+            return copy_written(hidden)
         # Only opt-in updates can be replayed without consuming invocation
         # state. Reject unsupported updates before issuing any collective.
         snapshot = None
