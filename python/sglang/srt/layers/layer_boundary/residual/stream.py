@@ -211,8 +211,15 @@ class ResidualStream:
         pending = self.pending
         if pending is None:
             return hidden.clone()
+        # Only opt-in updates can be replayed without consuming invocation
+        # state. Reject unsupported updates before issuing any collective.
+        snapshot = None
         if not pending.update.is_plain_add:
-            raise NotImplementedError("snapshot requires a plain residual update")
+            snapshot = getattr(pending.update, "snapshot", None)
+            if snapshot is None:
+                raise NotImplementedError(
+                    "snapshot requires a plain residual update or a snapshot method"
+                )
         if pending.owed is None:
             value = pending.value
         elif isinstance(pending.owed, DeclaredSum):
@@ -223,6 +230,8 @@ class ResidualStream:
             ).complete()
         else:
             raise NotImplementedError("a finalize handoff requires main-output capture")
+        if snapshot is not None:
+            return snapshot(value, self.residual)
         return value.clone() if self.residual is None else value + self.residual
 
     def export(self, hidden, *, takes_handoff=False):
