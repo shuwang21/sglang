@@ -83,6 +83,7 @@ class TestMhcLoop(unittest.TestCase):
             enable_prefill_cp=False,
             enable_hisparse=False,
             enable_return_indexer_topk=False,
+            enable_return_routed_experts=False,
             enable_return_hidden_states=False,
             enable_encoder_swa_bounded_replay=False,
             enable_decoder_swa_bounded_replay=False,
@@ -99,6 +100,7 @@ class TestMhcLoop(unittest.TestCase):
                 ("pp_size", 2),
                 ("enable_prefill_cp", True),
                 ("enable_return_hidden_states", True),
+                ("enable_return_routed_experts", True),
                 ("enable_encoder_swa_bounded_replay", True),
                 ("enable_decoder_swa_bounded_replay", True),
             ):

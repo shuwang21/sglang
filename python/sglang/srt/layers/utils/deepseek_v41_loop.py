@@ -26,6 +26,7 @@ def validate_execution(cfg):
         raise ValueError("experimental_mhc requires disabled prefill and decode graphs")
     if (
         cfg.enable_hisparse
+        or cfg.enable_return_routed_experts
         or cfg.enable_return_indexer_topk
         or cfg.enable_return_hidden_states
     ):
