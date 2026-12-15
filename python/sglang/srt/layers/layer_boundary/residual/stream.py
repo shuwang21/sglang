@@ -216,12 +216,14 @@ class ResidualStream:
         snapshot = None
         if not pending.update.is_plain_add:
             snapshot = getattr(pending.update, "snapshot", None)
-            if snapshot is None:
+            if not callable(snapshot):
                 raise NotImplementedError(
                     "snapshot requires a plain residual update or a snapshot method"
                 )
         if pending.owed is None:
             value = pending.value
+            if snapshot is not None:
+                value = value.clone()
         elif isinstance(pending.owed, DeclaredSum):
             value = pending.owed.complete(pending.value.clone())
         elif isinstance(pending.owed, UnreducedOutput):

@@ -409,6 +409,19 @@ class TestLoopSnapshot(CustomTestCase):
         self.assertIsNone(residual_batch.stream_of(batch).pending)
         self.assertEqual(residual_batch.snapshot(restored, batch).item(), 8.0)
 
+    def test_beam_snapshot_uses_both_scales(self):
+        from sglang.srt.models.beam import _BeamPostNormAdd
+
+        residual = torch.tensor([4.0])
+        output = torch.tensor([3.0])
+        stream = ResidualStream(residual)
+        update = _BeamPostNormAdd(lambda x: x.square_(), (0.5, 2.0))
+        hidden = stream.record(output, update)
+        stream.snapshot(hidden).zero_()
+        self.assertEqual(stream.snapshot(hidden).item(), 12.5)
+        self.assertEqual(residual.item(), 4.0)
+        self.assertEqual(output.item(), 3.0)
+
     def test_scaled_update_after_declared_sum(self):
         class Scaled(PostNormAdd):
             def update(self, hidden_states, residual):
