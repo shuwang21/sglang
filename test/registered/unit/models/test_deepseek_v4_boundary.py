@@ -50,6 +50,115 @@ class TestMoeSnapshot(unittest.TestCase):
         pieces.get_merged.assert_not_called()
 
 
+class TestHcSnapshot(unittest.TestCase):
+    def test_restore_reuses_entry_pre_but_not_read_caches(self):
+        from sglang.srt.layers.layer_boundary.residual import batch
+
+        fb = SimpleNamespace()
+        rows = torch.arange(12.0).reshape(2, 2, 3)
+        pre = torch.tensor([[0.2, 0.8], [0.4, 0.6]])
+        state = mhc.HcState(rows, pre, mhc.HcNormed(rows[:, 0]), object())
+        batch.set_written(state, fb)
+        saved = batch.snapshot(state, fb)
+        self.assertIsNotNone(state.input)
+        self.assertIsNotNone(state.stats)
+        state.release()
+        rows.zero_()
+        pre.zero_()
+        self.assertIsNone(saved.input)
+        self.assertIsNone(saved.stats)
+        self.assertEqual(saved.residual.sum().item(), 66)
+        self.assertAlmostEqual(saved.pre.sum().item(), 2)
+        replacement = saved.residual + 1
+        for _ in range(2):
+            live = batch.restore(saved.with_residual(replacement), fb)
+            self.assertIsNone(fb.residual_stream.pending)
+            torch.testing.assert_close(live.residual, saved.residual + 1)
+            self.assertAlmostEqual(live.pre.sum().item(), 2)
+            live.pre.zero_()
+            live.residual.zero_()
+            live.release()
+        with self.assertRaisesRegex(RuntimeError, "released"):
+            state.snapshot()
+
+    def test_pending_post_on_full_streams(self):
+        from sglang.srt.layers.layer_boundary.residual import batch
+        from sglang.srt.layers.layer_boundary.residual.stream import DeclaredSum
+        from sglang.srt.layers.utils.training_free_loop import anchored_euler
+
+        cfg = mhc.HcConfig(2, 4, 1e-5, 1e-6, 3, True, False)
+        hc = SimpleNamespace(cfg=cfg)
+        layer = SimpleNamespace(
+            boundary_pre_from_prev=True,
+            attn_hc=hc,
+            ffn_hc=hc,
+            self_attn=SimpleNamespace(attn_tp_size=1),
+        )
+        rows = torch.arange(12.0).reshape(2, 2, 3)
+        output = torch.ones(2, 3)
+        pre = torch.tensor([[0.2, 0.8], [0.4, 0.6]])
+        post = torch.tensor([[1.0, 2.0], [3.0, 4.0]])
+        comb = torch.tensor([[[0.1, 0.9], [0.7, 0.3]]]).repeat(2, 1, 1)
+        stats = (pre, post, comb)
+        owed = DeclaredSum(SumGroup.TP, complete_sum=lambda x: x.mul_(2))
+
+        def reference(r):
+            return torch.bmm(comb.transpose(1, 2), r) + 2 * post.unsqueeze(-1)
+
+        for attention in (True, False):
+            fb = SimpleNamespace()
+            read = boundary.ReadState(rows, stats=stats if attention else None)
+            batch.set_written(read, fb)
+            update = boundary.HcUpdate(layer, attention)
+            hidden = fb.residual_stream.record(output, update, declared_sum=owed)
+            with (
+                patch.object(mhc, "mix_stats", return_value=stats) as mix,
+                patch.object(mhc, "envs") as flags,
+                patch.object(
+                    mhc,
+                    "get_platform",
+                    return_value=SimpleNamespace(is_blackwell=False),
+                ),
+            ):
+                flags.SGLANG_OPT_USE_TILELANG_MHC_POST.get.return_value = False
+                flags.SGLANG_OPT_USE_FLASHINFER_MHC.get.return_value = False
+                saved = batch.snapshot(hidden, fb)
+                self.assertEqual(mix.call_count, int(not attention))
+                self.assertIs(fb.residual_stream.pending.owed, owed)
+                self.assertIs(fb.residual_stream.residual, read)
+                torch.testing.assert_close(output, torch.ones_like(output))
+                torch.testing.assert_close(saved.residual, reference(rows))
+                torch.testing.assert_close(saved.pre, pre)
+                saved.pre.zero_()
+                self.assertAlmostEqual(pre.sum().item(), 2)
+                actual = anchored_euler(
+                    x0=rows,
+                    first=saved.residual,
+                    g=lambda x: update.snapshot(
+                        output * 2, boundary.ReadState(x, stats=stats)
+                    ).residual,
+                    k=2,
+                    anchor_beta=0.0,
+                )
+                mid = (rows + reference(rows)) / 2
+                torch.testing.assert_close(actual, (mid + reference(mid)) / 2)
+                if attention:
+                    live = boundary.materialize(hidden, fb)
+                    torch.testing.assert_close(live.residual, saved.residual)
+                    torch.testing.assert_close(live.pre, pre)
+                    self.assertIsNone(fb.residual_stream.pending)
+                    self.assertIs(boundary.materialize(live, fb), live)
+                    output.fill_(1)
+
+    def test_deferred_hip_state_requires_materialization(self):
+        rows = torch.ones(1, 2, 3)
+        pending = mhc.HcPending(rows[:, 0], rows, torch.ones(1, 2), torch.eye(2)[None])
+        state = mhc.HcState(pending)
+        with self.assertRaisesRegex(NotImplementedError, "materialize"):
+            state.snapshot()
+        self.assertIs(state.streams, pending)
+
+
 class TestHcConsumer(unittest.TestCase):
     def test_dspark_tap_hands_materialized_stream_to_next_layer(self):
         from sglang.srt.layers.aux_hidden_states import AuxHiddenStatePacker
