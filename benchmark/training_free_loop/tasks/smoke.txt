@@ -1,0 +1,1 @@
+aime25_smoke|--dataset aime25 --limit 3 --seeds 0 --temperature 0.6 --top-p 0.95 --max-tokens 8192
