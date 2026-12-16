@@ -2,7 +2,8 @@
 # Licensed under the Apache License, Version 2.0 (the "License").
 
 """Generative eval for GPT-OSS, Qwen3 and DeepSeek V4.1 against a running SGLang server: multiple
-choice (MMLU-Pro, GPQA) and integer-answer math (AIME 2024 / 2025).
+choice (MMLU-Pro, GPQA), integer-answer math (AIME 2024 / 2025) and
+LiveCodeBench code generation (graded by running tests, see lcb.py).
 
 Two subcommands:
 
@@ -55,6 +56,8 @@ DATASETS = {
     "aime25": ("MathArena/aime_2025", None, "train"),
     # aime24 + aime25 (60 problems), with the year as the category.
     "aime": None,
+    # Release files of livecodebench/code_generation_lite; see lcb.py.
+    "livecodebench": None,
 }
 AIME_PARTS = ("aime24", "aime25")
 
@@ -115,7 +118,21 @@ def _gpqa_options(row, record_id):
     return shuffled, LETTERS[order.index(0)]
 
 
+def _lcb():
+    sys.path.insert(0, str(Path(__file__).resolve().parent))
+    import lcb
+
+    return lcb
+
+
 def load_questions(args):
+    if args.dataset == "livecodebench":
+        lcb = _lcb()
+        files = args.lcb_files or list(lcb.DEFAULT_FILES)
+        questions = lcb.load(files, args.lcb_start, args.lcb_end)
+        source = dict(path=lcb.REPO, files=files, start=args.lcb_start, end=args.lcb_end)
+        return _sample(args, questions), source
+
     from datasets import load_dataset
 
     if args.dataset == "aime":
@@ -238,10 +255,14 @@ def run_order(questions, seeds, done):
 
 
 def prompt_template(dataset):
+    if dataset == "livecodebench":
+        return _lcb().TEMPLATE
     return MATH_PROMPT if dataset.startswith("aime") else PROMPT
 
 
 def prompt_for(question):
+    if question.get("kind") == "code":
+        return _lcb().prompt(question)
     if question["options"] is None:
         return MATH_PROMPT.format(question=question["question"])
     return build_prompt(question["question"], question["options"])
@@ -283,6 +304,8 @@ def extract_integer(text):
 def extractor_for(question):
     """Answer parser for one question: integer for math, letter otherwise."""
 
+    if question.get("kind") == "code":
+        return _lcb().extract_code
     if question["options"] is None:
         return extract_integer
     num_options = len(question["options"])
@@ -417,13 +440,20 @@ def run_pair(args, slots, model, question, seed):
             extraction_failed=None,
             error=error,
         )
+    if question.get("kind") == "code":
+        correct, grade = _lcb().grade(
+            question["id"], parsed["predicted"], args.lcb_test_timeout
+        )
+    else:
+        correct, grade = parsed["predicted"] == question["gold"], None
     return dict(
         id=question["id"],
         seed=seed,
         category=question.get("category"),
         gold=question["gold"],
         predicted=parsed["predicted"],
-        correct=parsed["predicted"] == question["gold"],
+        correct=correct,
+        grade=grade,
         extraction_failed=parsed["predicted"] is None,
         answer_in_reasoning_only=parsed["answer_in_reasoning_only"],
         finish_reason=parsed["finish_reason"],
@@ -448,6 +478,8 @@ def rescore(args):
         dataset = json.loads((Path(directory) / "run_config.json").read_text())[
             "dataset"
         ]
+        if dataset == "livecodebench":
+            raise SystemExit("rescore does not regrade livecodebench")
         if dataset.startswith("aime"):
             extract = extract_integer
         else:
@@ -969,6 +1001,17 @@ def main(argv=None):
         "--data-file",
         help="local .csv/.json/.jsonl/.parquet with the HF dataset's columns, "
         "e.g. GPQA copied to a node where no HF login is allowed",
+    )
+    run_p.add_argument(
+        "--lcb-files",
+        nargs="+",
+        help="livecodebench release files or local paths "
+        "(default test5.jsonl test6.jsonl)",
+    )
+    run_p.add_argument("--lcb-start", help="livecodebench contest_date >= YYYY-MM-DD")
+    run_p.add_argument("--lcb-end", help="livecodebench contest_date < YYYY-MM-DD")
+    run_p.add_argument(
+        "--lcb-test-timeout", type=float, default=6.0, help="seconds per test"
     )
     run_p.add_argument(
         "--per-category",
