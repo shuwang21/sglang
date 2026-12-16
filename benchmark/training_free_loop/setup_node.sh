@@ -99,6 +99,17 @@ for lib in cudart nvrtc; do
 done
 echo "CUDA_HOME=$CUDA_HOME"
 
+step "4b. FlashInfer prebuilt kernels"
+# Without them, the first V4.1 start on Hopper JIT-compiles FlashInfer's
+# CUTLASS MoE (fused_moe_90), which is slow and can fail with the wheel nvcc.
+# Same packages and indexes as docker/Dockerfile; versions must match
+# flashinfer-python. The jit-cache index follows torch's CUDA (cu134).
+FLASHINFER_VERSION="$(python -c 'from importlib.metadata import version; print(version("flashinfer-python"))')"
+CUINDEX="$(python -c 'import torch; print(torch.version.cuda.replace(".", ""))')"
+uv pip install "flashinfer-cubin==$FLASHINFER_VERSION" --index-url https://flashinfer.ai/whl
+uv pip install "flashinfer-jit-cache==$FLASHINFER_VERSION" --index-url "https://flashinfer.ai/whl/cu$CUINDEX"
+rm -rf "$HOME/.cache/sglang/.cache/flashinfer" "$HOME/.cache/flashinfer"
+
 step "5. ~/env.sh"
 cat > "$HOME/env.sh" <<EOF
 # written by setup_node.sh; source in every new shell: . ~/env.sh

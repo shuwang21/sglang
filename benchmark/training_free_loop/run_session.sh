@@ -36,7 +36,8 @@
 #   TIME_BUDGET_MIN stop the evals this many minutes after the start; 0 = none
 #   REPORT_EVERY_MIN  refresh reports + tarball while evals run, default 10
 #   RADIX_CACHE     0 (default): --disable-radix-cache. 1: radix cache on
-#   CUDA_GRAPH      0 (default): eager. deepseek-v41 requires 0
+#   CUDA_GRAPH      0 (default): eager. 1: CUDA graphs; deepseek-v41 keeps
+#                   prefill eager and graphs decode only, in both arms
 #   EXTRA_SERVER_ARGS  appended to every server command
 #   STARTUP_TIMEOUT seconds to wait for /health, default 1200; deepseek-v41 2400
 #   PORT            first server port, default 30000
@@ -167,8 +168,8 @@ for task in "${TASKS[@]}"; do
 done
 SESSION_DIR="${SESSION_DIR:-results/tfl_sessions/session_$(date +%Y%m%d_%H%M%S)}"
 EVAL="$TOOLS/eval_gptoss.py"
-if [[ "$PROFILE" == deepseek-v41 && ( "$CUDA_GRAPH" != 0 || ( "$TP_SIZE" != 1 && "$TP_SIZE" != 4 ) ) ]]; then
-  echo "DeepSeek V4.1 requires eager TP=EP=4 or 1" >&2; exit 1
+if [[ "$PROFILE" == deepseek-v41 && "$TP_SIZE" != 1 && "$TP_SIZE" != 4 ]]; then
+  echo "DeepSeek V4.1 requires TP=EP=4 or 1" >&2; exit 1
 fi
 if [[ "$BASELINE_ONLY" == 0 ]]; then
   "$PYTHON" - "$PROFILE" "$LOOP_CONFIG" <<'EOF'
@@ -285,7 +286,12 @@ start_server() {  # $1 = baseline|loop, $2 = gpu, $3 = port, $4 = log file
           --engram-config '{"placement":"cpu"}' --context-length 65536 --max-running-requests "$CONCURRENCY")
   fi
   [[ "$RADIX_CACHE" == 1 ]] || cmd+=(--disable-radix-cache)
-  [[ "$CUDA_GRAPH" == 1 ]] || cmd+=(--disable-decode-cuda-graph --disable-prefill-cuda-graph)
+  if [[ "$CUDA_GRAPH" == 0 ]]; then
+    cmd+=(--disable-decode-cuda-graph --disable-prefill-cuda-graph)
+  elif [[ "$PROFILE" == deepseek-v41 ]]; then
+    # The V4.1 loop supports decode graphs only. Both arms use the same graphs.
+    cmd+=(--disable-prefill-cuda-graph)
+  fi
   [[ "$mode" == loop ]] && cmd+=(--training-free-loop "$LOOP_CONFIG")
   if [[ -n "$EXTRA_SERVER_ARGS" ]]; then
     local extra

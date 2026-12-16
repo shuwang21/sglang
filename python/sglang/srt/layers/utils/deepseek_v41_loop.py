@@ -24,11 +24,10 @@ def validate_execution(cfg):
             "experimental_mhc requires TP=EP=1 or TP=EP=4, PP=1, no MoE A2A, "
             "context parallelism or layernorm SP"
         )
-    if (
-        graphs.prefill.backend != Backend.DISABLED
-        or graphs.decode.backend != Backend.DISABLED
-    ):
-        raise ValueError("experimental_mhc requires disabled prefill and decode graphs")
+    # Decode graphs capture the replays as ordinary layer calls. Prefill graphs
+    # are not validated with the snapshot path yet.
+    if graphs.prefill.backend != Backend.DISABLED:
+        raise ValueError("experimental_mhc requires disabled prefill graphs")
     if (
         cfg.enable_hisparse
         or cfg.enable_return_routed_experts

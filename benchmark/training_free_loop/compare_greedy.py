@@ -13,7 +13,14 @@ Every prompt is sent --repeat times, and each server's repeats must agree
 with each other before the two servers are compared; a server that disagrees
 with itself makes the comparison meaningless and is reported as such. With
 --concurrency above 1, start both servers with
---enable-deterministic-inference. Exits 1 on any difference. Typical pairs:
+--enable-deterministic-inference. Exits 1 on any difference. With room for
+one server only, run them one after the other:
+
+    python benchmark/training_free_loop/compare_greedy.py --ports 30000 --save eager.json
+    python benchmark/training_free_loop/compare_greedy.py --ports 30000 --save graph.json
+    python benchmark/training_free_loop/compare_greedy.py --load eager.json graph.json
+
+Typical pairs:
 
 - baseline vs loop with anchor_beta=1.0 (x_1 = g(x_0)): must match;
 - loop eager (--disable-decode-cuda-graph --disable-prefill-cuda-graph) vs
@@ -71,7 +78,11 @@ def first_difference(a, b):
 
 def main(argv=None):
     parser = argparse.ArgumentParser(description=__doc__.split("\n\n")[0])
-    parser.add_argument("--ports", type=int, nargs=2, required=True)
+    parser.add_argument("--ports", type=int, nargs="+")
+    parser.add_argument("--save", help="with one port: write its outputs here")
+    parser.add_argument(
+        "--load", nargs=2, help="compare two files written by --save; no server"
+    )
     parser.add_argument("--max-new-tokens", type=int, default=256)
     parser.add_argument(
         "--repeat", type=int, default=2, help="send every prompt this many times"
@@ -84,9 +95,14 @@ def main(argv=None):
         "--enable-deterministic-inference on both servers)",
     )
     args = parser.parse_args(argv)
+    if args.load:
+        if args.ports or args.save:
+            parser.error("--load takes no --ports or --save")
+    elif not args.ports or len(args.ports) != (1 if args.save else 2):
+        parser.error("use --ports A B, or --ports A --save FILE, or --load F1 F2")
 
     def both(prompt):
-        with ThreadPoolExecutor(2) as pool:
+        with ThreadPoolExecutor(len(args.ports)) as pool:
             return list(
                 pool.map(
                     lambda port: generate(port, prompt, args.max_new_tokens),
@@ -94,9 +110,32 @@ def main(argv=None):
                 )
             )
 
-    prompts = [p for p in PROMPTS for _ in range(args.repeat)]
-    with ThreadPoolExecutor(args.concurrency) as pool:
-        texts = list(pool.map(both, prompts))
+    if args.load:
+        saved = [json.load(open(path)) for path in args.load]
+        settings = [{k: v for k, v in s.items() if k != "texts"} for s in saved]
+        if settings[0] != settings[1]:
+            sys.exit(f"Saved with different settings: {settings}")
+        args.repeat = saved[0]["repeat"]
+        args.max_new_tokens = saved[0]["max_new_tokens"]
+        args.ports = list(args.load)
+        texts = list(zip(saved[0]["texts"], saved[1]["texts"]))
+    else:
+        prompts = [p for p in PROMPTS for _ in range(args.repeat)]
+        with ThreadPoolExecutor(args.concurrency) as pool:
+            texts = list(pool.map(both, prompts))
+    if args.save:
+        with open(args.save, "w") as handle:
+            json.dump(
+                dict(
+                    repeat=args.repeat,
+                    max_new_tokens=args.max_new_tokens,
+                    concurrency=args.concurrency,
+                    texts=[t[0] for t in texts],
+                ),
+                handle,
+            )
+        print(f"saved {len(texts)} outputs to {args.save}")
+        return 0
 
     def show(label, a, b, names):
         at = first_difference(a, b)

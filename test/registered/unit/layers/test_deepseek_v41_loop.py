@@ -74,6 +74,7 @@ class TestMhcLoop(unittest.TestCase):
 
     def test_execution_guards(self):
         graph = SimpleNamespace(backend="disabled")
+        decode_graph = SimpleNamespace(backend="disabled")
         cfg = SimpleNamespace(
             device="cuda",
             tp_size=1,
@@ -90,7 +91,7 @@ class TestMhcLoop(unittest.TestCase):
             enable_return_hidden_states=False,
             enable_encoder_swa_bounded_replay=False,
             enable_decoder_swa_bounded_replay=False,
-            cuda_graph_config=SimpleNamespace(prefill=graph, decode=graph),
+            cuda_graph_config=SimpleNamespace(prefill=graph, decode=decode_graph),
         )
         with patch(
             "sglang.srt.runtime_context.get_platform",
@@ -115,6 +116,8 @@ class TestMhcLoop(unittest.TestCase):
                 with patch.object(cfg, name, value), self.assertRaises(ValueError):
                     validate_execution(cfg)
             with patch.object(graph, "backend", "full"), self.assertRaises(ValueError):
+                validate_execution(cfg)
+            with patch.object(decode_graph, "backend", "full"):
                 validate_execution(cfg)
 
     def test_reduce_once_per_pass_before_interpolation(self):
