@@ -77,6 +77,9 @@ class TestMhcLoop(unittest.TestCase):
         cfg = SimpleNamespace(
             device="cuda",
             tp_size=1,
+            ep_size=1,
+            moe_a2a_backend="none",
+            enable_layernorm_sp=False,
             pp_size=1,
             attn_cp_size=1,
             dcp_size=1,
@@ -94,7 +97,12 @@ class TestMhcLoop(unittest.TestCase):
             return_value=SimpleNamespace(is_cuda=True),
         ):
             validate_execution(cfg)
+            cfg.tp_size = cfg.ep_size = 4
+            validate_execution(cfg)
             for name, value in (
+                ("ep_size", 1),
+                ("moe_a2a_backend", "deepep"),
+                ("enable_layernorm_sp", True),
                 ("device", "cpu"),
                 ("tp_size", 2),
                 ("pp_size", 2),
@@ -108,6 +116,48 @@ class TestMhcLoop(unittest.TestCase):
                     validate_execution(cfg)
             with patch.object(graph, "backend", "full"), self.assertRaises(ValueError):
                 validate_execution(cfg)
+
+    def test_reduce_once_per_pass_before_interpolation(self):
+        from sglang.srt.layers.utils.looped_layers import LoopWindow
+        from sglang.srt.models.deepseek_common.moe_transport import MoeFinalize
+        from sglang.srt.models.deepseek_v4_boundary import ReadState
+
+        for strategy, passes in (("first", 3), ("last", 3), ("last_iteration", 2)):
+            fb = SimpleNamespace()
+            cfg = LoopConfig(
+                start=2, end=3, experimental_mhc=True, cache_strategy=strategy
+            )
+            rule = stack_loop_for_model(cfg, _hf()).rule
+            update = SimpleNamespace(
+                bind=None,
+                is_plain_add=False,
+                post=lambda out, state, **kw: HcState(
+                    state.streams + out, state.streams.mean(-1)
+                ),
+            )
+
+            def run_pass(live):
+                rows = live.residual
+                live.release()
+                stream = batch.stream_of(fb)
+                stream.write(ReadState(rows))
+                return stream.record(MoeFinalize(partial=rows), update)
+
+            x = torch.ones(2, 4, 3)
+            # Four experts contribute x, 2x, 3x, 4x. Each Euler step takes
+            # the midpoint of x and 11x. Never all-reduce the replicated x.
+            with patch(
+                "sglang.srt.layers.moe.utils.sum_post_experts_output",
+                side_effect=lambda rows: rows * 10,
+            ) as reduce:
+                result = rule.run_window(
+                    window=LoopWindow(start=2, end=3),
+                    forward_batch=fb,
+                    hidden_states=batch.set_written(HcState(x), fb),
+                    run_pass=run_pass,
+                )
+            torch.testing.assert_close(result.residual, x * 36)
+            self.assertEqual(reduce.call_count, passes)
 
     def test_streams_cache_and_exit_pre(self):
         for mode in ("block", "layer"):

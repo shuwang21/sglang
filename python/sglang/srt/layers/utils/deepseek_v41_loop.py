@@ -12,13 +12,18 @@ def validate_execution(cfg):
     if cfg.device != "cuda" or not get_platform().is_cuda:
         raise ValueError("experimental_mhc requires CUDA")
     if (
-        cfg.tp_size != 1
+        (cfg.tp_size, cfg.ep_size) not in ((1, 1), (4, 4))
+        or cfg.moe_a2a_backend != "none"
+        or cfg.enable_layernorm_sp
         or cfg.pp_size != 1
         or cfg.attn_cp_size != 1
         or cfg.dcp_size != 1
         or cfg.enable_prefill_cp
     ):
-        raise ValueError("experimental_mhc requires TP=PP=1 and no context parallelism")
+        raise ValueError(
+            "experimental_mhc requires TP=EP=1 or TP=EP=4, PP=1, no MoE A2A, "
+            "context parallelism or layernorm SP"
+        )
     if (
         graphs.prefill.backend != Backend.DISABLED
         or graphs.decode.backend != Backend.DISABLED
@@ -75,6 +80,8 @@ class MhcLoop(TrainingFreeLoop, frozen=True, kw_only=True):
         cfg = self.config
         # Materialize once, including any owed MoE sum. The first physical
         # read releases its HcState, so keep a private entry for replays.
+        # The TP4/EP4 path replicates the streams. Complete the producer's
+        # existing reduction before interpolation, with no sum on the streams.
         live = materialize(hidden_states, forward_batch)
         entry = batch.snapshot(live, forward_batch)
         first = materialize(run_pass(live), forward_batch)

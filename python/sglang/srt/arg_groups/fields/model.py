@@ -199,7 +199,7 @@ class Model(msgspec.Struct):
                 '\'{"start":12,"end":15,"k":2,"anchor_beta":0.35}\'. Supported '
                 "for GptOss, Llama, MiMo V2/Flash, Qwen2, Qwen3 and Qwen3Moe. "
                 "DeepSeek V4.1 requires experimental_mhc=true, eager CUDA, "
-                "TP=PP=1, no SWA bounded replay and a window without Engram "
+                "TP=EP=1 or 4, PP=1, no SWA bounded replay and a window without Engram "
                 "or KV/index sources. Default: off."
             )
         ),
