@@ -197,8 +197,10 @@ class Model(msgspec.Struct):
                 'prefill only) and cache_strategy (the K/V the cache keeps: "first"; '
                 '"last"; "last_iteration", default). Example: '
                 '\'{"start":12,"end":15,"k":2,"anchor_beta":0.35}\'. Supported '
-                "for GptOss, Llama, Qwen2, Qwen3 and Qwen3Moe causal LMs; other "
-                "models fail at startup. Default: off."
+                "for GptOss, Llama, MiMo V2/Flash, Qwen2, Qwen3 and Qwen3Moe. "
+                "DeepSeek V4.1 requires experimental_mhc=true, CUDA without prefill graphs, "
+                "TP=EP=1 or 4, PP=1, no SWA bounded replay and a window without Engram "
+                "or KV/index sources. Default: off."
             )
         ),
     ] = None

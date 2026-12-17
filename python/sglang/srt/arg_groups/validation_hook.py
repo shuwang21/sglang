@@ -257,10 +257,10 @@ def validate_uocr_document_config(server_args: Any) -> None:
 def validate_training_free_loop(server_args: Any) -> None:
     """--training-free-loop: a valid config, for a model whose decoder stack
     can loop, in a configuration the loop supports."""
-    from sglang.srt.layers.utils.looped_layers import loopable_call_contract
     from sglang.srt.layers.utils.training_free_loop import (
         check_loop_placement,
         parse_loop_config,
+        stack_loop_for_model,
         unsupported_with,
     )
 
@@ -269,7 +269,11 @@ def validate_training_free_loop(server_args: Any) -> None:
     if config is None:
         return
     model_config = model_config_of(server_args)
-    loopable_call_contract(model_config.hf_config.architectures or [])
+    stack_loop_for_model(config, model_config.hf_config)
+    if config.experimental_mhc:
+        from sglang.srt.layers.utils.deepseek_v41_loop import validate_execution
+
+        validate_execution(cfg)
     check_loop_placement(
         config,
         num_hidden_layers=model_config.num_hidden_layers,
