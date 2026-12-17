@@ -456,7 +456,7 @@ for task in "${TASKS[@]}"; do
   name="${task%%|*}"; args="${task#*|}"
   log "preflight dataset: $name"
   read -r -a eval_args <<< "$args"
-  "$PYTHON" "$EVAL" run --prepare-only "${eval_args[@]}" \
+  "$PYTHON" "$EVAL" run --prepare-only "${eval_args[@]}" --profile "$PROFILE" \
     || { log "ERROR: dataset for $name failed to load (gated GPQA needs a local --data-file)"; exit 1; }
 done
 
