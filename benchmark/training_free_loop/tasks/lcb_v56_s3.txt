@@ -1,0 +1,4 @@
+# LiveCodeBench v5 + v6 additions (about 340 problems, contests from late 2024
+# to spring 2025), 3 seeds, graded by running each problem's tests (lcb.py).
+# Category is the difficulty (easy / medium / hard).
+lcb_v56_s3|--dataset livecodebench --lcb-files test5.jsonl test6.jsonl --seeds 0 1 2 --temperature 0.6 --top-p 0.95 --max-tokens 32768

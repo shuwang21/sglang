@@ -1,0 +1,7 @@
+# AIME 2024+2025, 5 seeds, at three V4.1 reasoning-effort budgets (the model's
+# high tier is 75; aime_s5.txt ran the server default). gpt-oss gained from the
+# loop only below its top effort level, so this checks the same on V4.1.
+# Lowest budget first: short outputs, so a cut-off session still pairs it.
+aime_e10_s5|--dataset aime --reasoning-effort 10 --seeds 0 1 2 3 4 --temperature 0.6 --top-p 0.95 --max-tokens 32768
+aime_e25_s5|--dataset aime --reasoning-effort 25 --seeds 0 1 2 3 4 --temperature 0.6 --top-p 0.95 --max-tokens 32768
+aime_e50_s5|--dataset aime --reasoning-effort 50 --seeds 0 1 2 3 4 --temperature 0.6 --top-p 0.95 --max-tokens 32768

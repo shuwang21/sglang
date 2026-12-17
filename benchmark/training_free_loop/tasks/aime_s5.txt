@@ -1,0 +1,1 @@
+aime_s5|--dataset aime --seeds 0 1 2 3 4 --temperature 0.6 --top-p 0.95 --max-tokens 32768
