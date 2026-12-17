@@ -351,6 +351,9 @@ def build_payload(args, model, prompt, seed):
     else:
         key = "thinking" if profile == "deepseek-v41" else "enable_thinking"
         payload["chat_template_kwargs"] = {key: args.thinking}
+        if args.reasoning_effort is not None:
+            # The API takes a V4.1 budget as a float in [0, 0.99]: 0.25 is 25.
+            payload["reasoning_effort"] = args.reasoning_effort / 100
     return payload
 
 
@@ -570,7 +573,7 @@ def run(args):
         questions_hash=hashlib.sha256(
             json.dumps(questions, sort_keys=True).encode()
         ).hexdigest(),
-        reasoning_effort=args.reasoning_effort if args.profile == "gpt-oss" else None,
+        reasoning_effort=args.reasoning_effort,
         temperature=args.temperature,
         top_p=args.top_p,
         max_tokens=args.max_tokens,
@@ -1023,7 +1026,10 @@ def main(argv=None):
         "--limit", type=int, help="first N questions only (after --per-category)"
     )
     run_p.add_argument(
-        "--reasoning-effort", choices=["low", "medium", "high"], default="low"
+        "--reasoning-effort",
+        help="gpt-oss: low, medium or high (default low). deepseek-v41: an "
+        "integer budget 1-99 (the model's high tier is 75; default: the "
+        "server's default)",
     )
     run_p.add_argument("--seeds", type=int, nargs="+", default=[0, 1, 2, 3, 4])
     run_p.add_argument("--temperature", type=float, default=1.0)
@@ -1059,6 +1065,17 @@ def main(argv=None):
     if args.action == "run":
         if args.profile != "gpt-oss" and args.thinking is None:
             args.thinking = True
+        effort = args.reasoning_effort
+        if args.profile == "gpt-oss":
+            args.reasoning_effort = effort or "low"
+            if args.reasoning_effort not in ("low", "medium", "high"):
+                parser.error("gpt-oss --reasoning-effort is low, medium or high")
+        elif effort is not None:
+            if args.profile != "deepseek-v41" or not effort.isdigit():
+                parser.error("--reasoning-effort for deepseek-v41 only: 1-99")
+            args.reasoning_effort = int(effort)
+            if not 1 <= args.reasoning_effort <= 99 or not args.thinking:
+                parser.error("deepseek-v41 --reasoning-effort is 1-99, with thinking")
         if args.concurrency < 1 or len(set(args.seeds)) != len(args.seeds):
             parser.error("Use positive concurrency and unique seeds")
     if args.action == "run" and not args.prepare_only and not args.output:
