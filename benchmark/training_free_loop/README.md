@@ -11,10 +11,12 @@ CUDA graphs and prefill stays eager.
 The loop covers layers 18 and 19 (0-indexed, of 40). With k=2, it takes two
 half-steps toward the window's output: x ← x + (g(x) − x)/2, where g runs both
 layers. β=0 means the output comes entirely from that iteration, with no blend
-back toward the single-pass output. The KV from the last pass is kept. With
-mHC, β must be 0 or 1, because the next layer's pre weights must come from the
-same pass as the residual, and β=1 is the same as no loop. The gpt-oss runs
-used β=0.35. `select_window.py` picks the width-2 window closest to the
+back toward the single-pass output. The KV from the last pass is kept. Every
+pass enters with the window's entry pre weights, which the layers above the
+window produce. The exit pre is blended with the same β as the residual. The
+gpt-oss runs used β=0.35. β=1 matches the baseline only with
+`"cache_strategy":"first"`. With `last_iteration`, the KV comes from the
+second pass. `select_window.py` picks the width-2 window closest to the
 middle that holds no kv, index or candidate source layer and no Engram layer.
 This model's source layers are 2, 8, 14 and 20, its index sources also include
 24, 28, 32 and 36, and its Engram layers are 1 and 14. Override the window with

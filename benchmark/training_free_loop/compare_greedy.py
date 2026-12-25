@@ -22,7 +22,9 @@ one server only, run them one after the other:
 
 Typical pairs:
 
-- baseline vs loop with anchor_beta=1.0 (x_1 = g(x_0)): must match;
+- baseline vs loop with anchor_beta=1.0 and cache_strategy "first"
+  (x_1 = g(x_0), KV from the first pass): must match. With "last_iteration"
+  the KV comes from the last pass, so the outputs can differ;
 - loop eager (--disable-decode-cuda-graph --disable-prefill-cuda-graph) vs
   the same loop config with CUDA graphs: must match.
 """

@@ -1,0 +1,13 @@
+# Does DSv4.1 follow its Reasoning Effort line? Run with BASELINE_ONLY=1.
+# deepseek-recipe defines only the tiers low=50, high=75 (the default) and
+# max=100. An integer such as 10 is an SGLang extension that rewrites the high
+# tier's "75", so the model may never have seen it in training. Budget 10 gave
+# the same reasoning length as the default on AIME (5.1k vs 4.9k tokens).
+# Compare reasoning tokens across the four tasks: low < high < max means the
+# tiers work and only the off-tier integers do not.
+# 64000 max tokens: the recipe's own thinking default is 65536 and the server's
+# context length is 65536; 32768 truncated 2-4% of AIME answers.
+aime_e10_s3|--dataset aime --reasoning-effort 10 --seeds 0 1 2 --temperature 0.6 --top-p 0.95 --max-tokens 64000
+aime_low_s3|--dataset aime --reasoning-effort low --seeds 0 1 2 --temperature 0.6 --top-p 0.95 --max-tokens 64000
+aime_high_s3|--dataset aime --reasoning-effort high --seeds 0 1 2 --temperature 0.6 --top-p 0.95 --max-tokens 64000
+aime_max_s3|--dataset aime --reasoning-effort max --seeds 0 1 2 --temperature 0.6 --top-p 0.95 --max-tokens 64000

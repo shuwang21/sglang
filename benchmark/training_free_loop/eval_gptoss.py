@@ -351,9 +351,12 @@ def build_payload(args, model, prompt, seed):
     else:
         key = "thinking" if profile == "deepseek-v41" else "enable_thinking"
         payload["chat_template_kwargs"] = {key: args.thinking}
-        if args.reasoning_effort is not None:
+        effort = args.reasoning_effort
+        if isinstance(effort, int):
             # The API takes a V4.1 budget as a float in [0, 0.99]: 0.25 is 25.
-            payload["reasoning_effort"] = args.reasoning_effort / 100
+            payload["reasoning_effort"] = effort / 100
+        elif effort is not None:
+            payload["reasoning_effort"] = effort  # a recipe tier, e.g. "low"
     return payload
 
 
@@ -1027,9 +1030,10 @@ def main(argv=None):
     )
     run_p.add_argument(
         "--reasoning-effort",
-        help="gpt-oss: low, medium or high (default low). deepseek-v41: an "
-        "integer budget 1-99 (the model's high tier is 75; default: the "
-        "server's default)",
+        help="gpt-oss: low, medium or high (default low). deepseek-v41: a "
+        "recipe tier (low=50, high=75, max=100) or an integer budget 1-99, "
+        "which SGLang writes into the high tier's line; default: the "
+        "server's default (high)",
     )
     run_p.add_argument("--seeds", type=int, nargs="+", default=[0, 1, 2, 3, 4])
     run_p.add_argument("--temperature", type=float, default=1.0)
@@ -1071,11 +1075,14 @@ def main(argv=None):
             if args.reasoning_effort not in ("low", "medium", "high"):
                 parser.error("gpt-oss --reasoning-effort is low, medium or high")
         elif effort is not None:
-            if args.profile != "deepseek-v41" or not effort.isdigit():
-                parser.error("--reasoning-effort for deepseek-v41 only: 1-99")
-            args.reasoning_effort = int(effort)
-            if not 1 <= args.reasoning_effort <= 99 or not args.thinking:
-                parser.error("deepseek-v41 --reasoning-effort is 1-99, with thinking")
+            if args.profile != "deepseek-v41" or not args.thinking:
+                parser.error("--reasoning-effort: deepseek-v41 with thinking only")
+            if effort.isdigit():
+                args.reasoning_effort = int(effort)
+                if not 1 <= args.reasoning_effort <= 99:
+                    parser.error("deepseek-v41 integer --reasoning-effort is 1-99")
+            elif effort not in ("low", "high", "max"):
+                parser.error("deepseek-v41 --reasoning-effort: low, high, max or 1-99")
         if args.concurrency < 1 or len(set(args.seeds)) != len(args.seeds):
             parser.error("Use positive concurrency and unique seeds")
     if args.action == "run" and not args.prepare_only and not args.output:
