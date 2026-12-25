@@ -47,8 +47,6 @@ def make_mhc_loop(config, hf):
         or not hf.hc_pre_from_prev_sublayer
     ):
         raise ValueError("experimental_mhc requires DeepSeek V4.1 with lagged pre")
-    if config.anchor_beta not in (0.0, 1.0):
-        raise ValueError("experimental_mhc supports anchor_beta 0 or 1 only")
     if config.end > hf.num_hidden_layers:
         raise ValueError("experimental_mhc window past the last decoder layer")
     # Other layers read the existing sparse tables. Replaying a source could
@@ -70,6 +68,8 @@ def make_mhc_loop(config, hf):
 
 class MhcLoop(TrainingFreeLoop, frozen=True, kw_only=True):
     def run_window(self, *, window, hidden_states, forward_batch, run_pass):
+        import torch
+
         from sglang.srt.layers.layer_boundary.residual import batch
         from sglang.srt.models.deepseek_v4_boundary import materialize
         from sglang.srt.models.deepseek_v4_mhc import HcState
@@ -84,18 +84,18 @@ class MhcLoop(TrainingFreeLoop, frozen=True, kw_only=True):
         live = materialize(hidden_states, forward_batch)
         entry = batch.snapshot(live, forward_batch)
         first = materialize(run_pass(live), forward_batch)
-        exit_pre = first.pre
+        last_pre = first.pre
 
         def replay(rows):
-            # Every iteration enters with the same upstream mixing weights.
+            # Every iteration enters with the same upstream mixing weights:
+            # the layers above the window, which produce them, do not rerun.
             state = batch.restore(entry.with_residual(rows), forward_batch)
             return materialize(run_pass(state), forward_batch)
 
         def evaluate(rows):
-            nonlocal exit_pre
+            nonlocal last_pre
             out = replay(rows)
-            if cfg.anchor_beta == 0.0:
-                exit_pre = out.pre
+            last_pre = out.pre
             return out.residual
 
         rows = anchored_euler(
@@ -105,6 +105,9 @@ class MhcLoop(TrainingFreeLoop, frozen=True, kw_only=True):
             k=cfg.k,
             anchor_beta=cfg.anchor_beta,
         )
+        # No pass produced the blended rows, so blend the exit pre the same
+        # way: beta 0 keeps the last pass's pre and beta 1 the first pass's.
+        exit_pre = torch.lerp(last_pre, first.pre, cfg.anchor_beta)
         # A cache rewrite must not replace the selected iteration's pre.
         if cfg.cache_strategy != "last_iteration":
             replay(entry.residual if cfg.cache_strategy == "first" else rows)

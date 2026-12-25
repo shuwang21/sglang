@@ -165,7 +165,7 @@ class TestMhcLoop(unittest.TestCase):
     def test_streams_cache_and_exit_pre(self):
         for mode in ("block", "layer"):
             for strategy in ("first", "last", "last_iteration"):
-                for beta in (0.0, 1.0):
+                for beta in (0.0, 0.35, 1.0):
                     with self.subTest(mode=mode, strategy=strategy, beta=beta):
                         self._check(mode, strategy, beta)
 
@@ -217,7 +217,7 @@ class TestMhcLoop(unittest.TestCase):
                 first, p1, c1 = run(x)
                 mid = (first + x) / 2
                 second, p2, c2 = run(mid)
-                result = first if beta else (mid + second) / 2
+                result = torch.lerp((mid + second) / 2, first, beta)
                 expected = {"first": c1, "last": run(result)[2], "last_iteration": c2}[
                     strategy
                 ]
@@ -226,7 +226,7 @@ class TestMhcLoop(unittest.TestCase):
                     self.assertEqual(
                         fb.calls.count(index), 2 if strategy == "last_iteration" else 3
                     )
-                pre = p1 if beta else p2
+                pre = torch.lerp(p2, p1, beta)
                 x = result
             torch.testing.assert_close(live.residual, x)
             torch.testing.assert_close(live.pre, pre)
