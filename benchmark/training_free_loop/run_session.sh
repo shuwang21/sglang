@@ -177,8 +177,10 @@ import json, sys
 c=json.loads(sys.argv[2])
 if c.get("k",2)<2 or not 0<=c["start"]<c["end"]:
     sys.exit("Expected k>=2 and a nonempty loop window")
-if sys.argv[1]=="deepseek-v41" and (not c.get("experimental_mhc") or c.get("anchor_beta",0) not in (0,1)):
-    sys.exit("V4.1 requires experimental_mhc=true and beta 0 or 1")
+if sys.argv[1]=="deepseek-v41" and not c.get("experimental_mhc"):
+    sys.exit("V4.1 requires experimental_mhc=true")
+if not 0<=c.get("anchor_beta",0)<=1:
+    sys.exit("Expected anchor_beta in [0, 1]")
 EOF
 fi
 if [[ "$DRY_RUN" == 0 ]]; then
