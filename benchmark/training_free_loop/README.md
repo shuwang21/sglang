@@ -42,6 +42,7 @@ the loop runs second. `BASELINE_ONLY=1` skips the loop arm. Reports go to
 | `setup_node.sh` | Sets up a fresh node: uv, Rust, venv, model and data downloads. Needs no credentials. |
 | `run_session.sh` | Starts the servers, checks `/server_info`, runs the tasks and writes paired reports. |
 | `eval_gptoss.py` | Runs the paired evals (AIME, GPQA Diamond, LiveCodeBench, MMLU-Pro) and the reports. |
+| `screen_windows.sh`, `screen_windows.py` | Screens loop configs (`tasks/window_screen.txt`) by teacher-forced likelihood of a finished baseline's right vs wrong answers: one eager server start and a few minutes of prefill per config. |
 | `lcb.py` | Loads LiveCodeBench and grades it by running the tests in subprocesses. |
 | `tasks/*.txt` | One task per line: `name\|eval_gptoss.py args`. |
 
