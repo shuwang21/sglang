@@ -1,0 +1,10 @@
+# Round 3: window width starting at layer 9, and k=3 on [9,12).
+# Round 2 showed the signal needs layer 9 ([10,13) and [11,14) lose it).
+# Same OUT as rounds 1-2: items.json and baseline scores are reused.
+baseline|null
+w9_10_b035|{"start":9,"end":10,"experimental_mhc":true,"k":2,"anchor_beta":0.35,"mode":"block","cache_strategy":"last_iteration"}
+w9_11_b035|{"start":9,"end":11,"experimental_mhc":true,"k":2,"anchor_beta":0.35,"mode":"block","cache_strategy":"last_iteration"}
+w9_13_b035|{"start":9,"end":13,"experimental_mhc":true,"k":2,"anchor_beta":0.35,"mode":"block","cache_strategy":"last_iteration"}
+w9_14_b035|{"start":9,"end":14,"experimental_mhc":true,"k":2,"anchor_beta":0.35,"mode":"block","cache_strategy":"last_iteration"}
+w9_12_k3_b035|{"start":9,"end":12,"experimental_mhc":true,"k":3,"anchor_beta":0.35,"mode":"block","cache_strategy":"last_iteration"}
+w9_12_k3_b0|{"start":9,"end":12,"experimental_mhc":true,"k":3,"anchor_beta":0,"mode":"block","cache_strategy":"last_iteration"}

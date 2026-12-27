@@ -167,7 +167,7 @@ def report(args):
         loop = rows[0].get("loop")
         if isinstance(loop, str):
             loop = json.loads(loop)
-        tag = f"[{loop['start']},{loop['end']}) β={loop.get('anchor_beta')}" if loop else "none"
+        tag = f"[{loop['start']},{loop['end']}) k={loop.get('k')} β={loop.get('anchor_beta')}" if loop else "none"
         lines.append(
             f"| {name} | {tag} | {avg(d):+.2f} | {s['positive']} / {s['negative']} | "
             f"{s['p']:.3g} | {avg(dr):+.2f} | {avg(dw):+.2f} |"
