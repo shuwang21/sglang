@@ -42,6 +42,9 @@
 #   STARTUP_TIMEOUT seconds to wait for /health, default 1200; deepseek-v41 2400
 #   PORT            first server port, default 30000
 #   SESSION_DIR     default results/tfl_sessions/session_<timestamp>
+#   ARMS            arms to run, in order, when not in parallel; default
+#                   "baseline loop". "loop" resumes only the loop arm of a
+#                   SESSION_DIR whose baseline is complete
 set -euo pipefail
 
 REPO="$(cd "$(dirname "${BASH_SOURCE[0]}")/../.." && pwd)"
@@ -52,6 +55,7 @@ PYTHON="${PYTHON:-python}"
 TOOLS="$REPO/benchmark/training_free_loop"
 DRY_RUN="${DRY_RUN:-0}"
 BASELINE_ONLY="${BASELINE_ONLY:-0}"
+ARMS="${ARMS:-baseline loop}"
 DEFAULT_LOOP_CONFIG='{"start":12,"end":15,"k":2,"mode":"block","anchor_beta":0.35,"decode_mode":"full"}'
 case "$PROFILE" in
   gpt-oss) MODEL="${MODEL:-openai/gpt-oss-20b}" ;;
@@ -501,7 +505,7 @@ for task in "${TASKS[@]}"; do
     stop_servers
   else
     cut=0
-    for mode in baseline loop; do
+    for mode in $ARMS; do
       log "=== $name / $mode ==="
       start_group "$mode" "${BASE_GPUS[0]}"
       wait_servers || { failed=1; break 2; }
