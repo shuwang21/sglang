@@ -1,0 +1,9 @@
+# Round 2: early windows and beta around [9,12) (+1.6 pts full eval, round 1's only signal).
+# Same OUT as round 1: items.json and baseline scores are reused, done configs skipped.
+baseline|null
+w3_6_b035|{"start":3,"end":6,"experimental_mhc":true,"k":2,"anchor_beta":0.35,"mode":"block","cache_strategy":"last_iteration"}
+w5_8_b035|{"start":5,"end":8,"experimental_mhc":true,"k":2,"anchor_beta":0.35,"mode":"block","cache_strategy":"last_iteration"}
+w10_13_b035|{"start":10,"end":13,"experimental_mhc":true,"k":2,"anchor_beta":0.35,"mode":"block","cache_strategy":"last_iteration"}
+w11_14_b035|{"start":11,"end":14,"experimental_mhc":true,"k":2,"anchor_beta":0.35,"mode":"block","cache_strategy":"last_iteration"}
+w9_12_b0|{"start":9,"end":12,"experimental_mhc":true,"k":2,"anchor_beta":0,"mode":"block","cache_strategy":"last_iteration"}
+w9_12_b06|{"start":9,"end":12,"experimental_mhc":true,"k":2,"anchor_beta":0.6,"mode":"block","cache_strategy":"last_iteration"}
