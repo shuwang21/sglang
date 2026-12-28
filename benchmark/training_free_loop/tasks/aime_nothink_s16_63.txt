@@ -1,0 +1,6 @@
+# Seeds 16-63 of non-thinking AIME, to pair with aime_nothink_s16 (seeds 0-15)
+# for 64 seeds. Three tasks of 16 seeds: run_session.sh runs baseline then loop
+# per task, so every finished task is a complete paired chunk on one node.
+aime_nothink_s16_31|--dataset aime --no-thinking --seeds 16 17 18 19 20 21 22 23 24 25 26 27 28 29 30 31 --temperature 0.6 --top-p 0.95 --max-tokens 32768
+aime_nothink_s32_47|--dataset aime --no-thinking --seeds 32 33 34 35 36 37 38 39 40 41 42 43 44 45 46 47 --temperature 0.6 --top-p 0.95 --max-tokens 32768
+aime_nothink_s48_63|--dataset aime --no-thinking --seeds 48 49 50 51 52 53 54 55 56 57 58 59 60 61 62 63 --temperature 0.6 --top-p 0.95 --max-tokens 32768
