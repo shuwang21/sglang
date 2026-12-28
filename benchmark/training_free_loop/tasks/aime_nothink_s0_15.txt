@@ -1,0 +1,4 @@
+# Seeds 0-15 of non-thinking AIME, rerun with a fresh baseline and loop on one
+# node so the chunk is paired like aime_nothink_s16_63 (the original seed 0-15
+# baseline came from a different node and concurrency).
+aime_nothink_s0_15|--dataset aime --no-thinking --seeds 0 1 2 3 4 5 6 7 8 9 10 11 12 13 14 15 --temperature 0.6 --top-p 0.95 --max-tokens 32768
