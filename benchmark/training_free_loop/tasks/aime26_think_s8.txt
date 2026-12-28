@@ -1,0 +1,4 @@
+# Thinking-mode AIME 2026 (held out), 8 seeds: does the non-thinking gain of
+# [9,12) k=3 beta=0.35 survive thinking? Thinking AIME sits near 0.96, so this
+# is a quick look, not a powered test.
+aime26_think_s8|--dataset aime26 --seeds 0 1 2 3 4 5 6 7 --temperature 0.6 --top-p 0.95 --max-tokens 32768
