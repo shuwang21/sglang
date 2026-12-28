@@ -144,6 +144,7 @@ def load_questions(args):
         for part in AIME_PARTS:
             sub_args = argparse.Namespace(**vars(args))
             sub_args.dataset, sub_args.limit, sub_args.per_category = part, None, None
+            sub_args.categories = None
             part_questions, sources[part] = load_questions(sub_args)
             questions += part_questions
         return _sample(args, questions), sources
@@ -211,6 +212,13 @@ def _to_questions(args, dataset):
 
 
 def _sample(args, questions):
+    categories = getattr(args, "categories", None)
+    if categories:
+        found = {q["category"] for q in questions}
+        missing = sorted(set(categories) - found)
+        if missing:
+            raise SystemExit(f"--categories {missing} not in {sorted(found)}")
+        questions = [q for q in questions if q["category"] in categories]
     if getattr(args, "per_category", None) is not None:
         questions = stratified_sample(questions, args.per_category)
     if args.limit is not None:
@@ -564,6 +572,7 @@ def run(args):
         source=source,
         limit=args.limit,
         per_category=args.per_category,
+        categories=args.categories,
         num_questions=len(questions),
         seeds=args.seeds,
         model=model,
@@ -588,6 +597,7 @@ def run(args):
         keys = [k for k in config if k not in ("base_url",)]
         # Directories written before --per-category existed lack the key.
         previous.setdefault("per_category", None)
+        previous.setdefault("categories", None)
         previous.setdefault("profile", "gpt-oss")
         previous.setdefault("questions_hash", config["questions_hash"])
         changed = [k for k in keys if previous.get(k) != config[k]]
@@ -847,6 +857,7 @@ def summarize(args):
             "source",
             "limit",
             "per_category",
+            "categories",
             "model",
             "profile",
             "thinking",
@@ -877,6 +888,7 @@ def summarize(args):
         f"- loop: `{args.loop}`",
         f"- dataset: {base_cfg.get('dataset')} {base_cfg.get('source')}, "
         f"limit={base_cfg.get('limit')}, per_category={base_cfg.get('per_category')}, "
+        f"categories={base_cfg.get('categories')}, "
         f"reasoning_effort="
         f"{base_cfg.get('reasoning_effort')}, temperature={base_cfg.get('temperature')}, "
         f"top_p={base_cfg.get('top_p')}, max_tokens={base_cfg.get('max_tokens')}",
@@ -1018,6 +1030,11 @@ def main(argv=None):
     run_p.add_argument("--lcb-end", help="livecodebench contest_date < YYYY-MM-DD")
     run_p.add_argument(
         "--lcb-test-timeout", type=float, default=6.0, help="seconds per test"
+    )
+    run_p.add_argument(
+        "--categories",
+        nargs="+",
+        help="keep only these categories (e.g. LCB difficulty: hard)",
     )
     run_p.add_argument(
         "--per-category",
