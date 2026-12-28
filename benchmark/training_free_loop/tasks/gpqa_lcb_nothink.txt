@@ -1,0 +1,11 @@
+# Non-thinking GPQA diamond (198) and LiveCodeBench v5+v6 hard (154), to check
+# whether the AIME gain of [9,12) k=3 beta=0.35 carries over. Thinking-mode runs
+# of both sit near the ceiling (0.886 / 0.872), so this follows the non-thinking
+# AIME setup. 16 seeds each, in chunks of 8: run_session.sh runs baseline then
+# loop per task, so each finished task is a complete paired chunk and the first
+# round of both benchmarks lands before the second.
+# GPQA needs gpqa_diamond.csv copied to the node first (gated on HF).
+gpqa_diamond_nothink_s0_7|--dataset gpqa --data-file /data/shuwang21/home/gpqa_diamond.csv --no-thinking --seeds 0 1 2 3 4 5 6 7 --temperature 0.6 --top-p 0.95 --max-tokens 32768
+lcb_v56_hard_nothink_s0_7|--dataset livecodebench --lcb-files test5.jsonl test6.jsonl --categories hard --no-thinking --seeds 0 1 2 3 4 5 6 7 --temperature 0.6 --top-p 0.95 --max-tokens 32768
+gpqa_diamond_nothink_s8_15|--dataset gpqa --data-file /data/shuwang21/home/gpqa_diamond.csv --no-thinking --seeds 8 9 10 11 12 13 14 15 --temperature 0.6 --top-p 0.95 --max-tokens 32768
+lcb_v56_hard_nothink_s8_15|--dataset livecodebench --lcb-files test5.jsonl test6.jsonl --categories hard --no-thinking --seeds 8 9 10 11 12 13 14 15 --temperature 0.6 --top-p 0.95 --max-tokens 32768
