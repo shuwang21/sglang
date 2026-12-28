@@ -54,12 +54,15 @@ DATASETS = {
     # 30 problems each, integer answers 0..999; not gated.
     "aime24": ("HuggingFaceH4/aime_2024", None, "train"),
     "aime25": ("MathArena/aime_2025", None, "train"),
+    # Held out: not part of --dataset aime, never used to pick a loop window.
+    "aime26": ("math-ai/aime26", None, "test"),
     # aime24 + aime25 (60 problems), with the year as the category.
     "aime": None,
     # Release files of livecodebench/code_generation_lite; see lcb.py.
     "livecodebench": None,
 }
 AIME_PARTS = ("aime24", "aime25")
+AIME_YEARS = AIME_PARTS + ("aime26",)
 
 PROMPT = (
     "Answer the following multiple choice question. The last line of your "
@@ -175,9 +178,10 @@ def load_questions(args):
 def _to_questions(args, dataset):
     questions = []
     for index, row in enumerate(dataset):
-        if args.dataset in AIME_PARTS:
+        if args.dataset in AIME_YEARS:
             # HuggingFaceH4/aime_2024 (id, problem, answer), MathArena/aime_2025
-            # (problem_idx, problem, answer); capitalised columns work too
+            # (problem_idx, problem, answer), math-ai/aime26 (id, problem,
+            # answer); capitalised columns work too
             # (e.g. Maxwell-Jia/AIME_2024).
             pick = lambda *keys: next(  # noqa: E731
                 (row[k] for k in keys if row.get(k) is not None), None

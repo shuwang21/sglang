@@ -9,6 +9,8 @@
 # Env: GPUS (required), SAMPLES (required), OUT (results/tfl_sessions/window_screen,
 #      so fetch_results.sh picks it up),
 #      CONFIGS (tasks/window_screen.txt), PER_SIDE (4), PORT (30000),
+#      PREPARE_ARGS (extra prepare flags, e.g. "--dataset livecodebench
+#      --categories hard"; SAMPLES may list several files, space-separated),
 #      MODEL (deepseek-ai/DeepSeek-V4.1-Flash-1017), STARTUP_TIMEOUT (2400)
 set -euo pipefail
 REPO="$(cd "$(dirname "${BASH_SOURCE[0]}")/../.." && pwd)"
@@ -59,8 +61,10 @@ while IFS= read -r line; do
   done
   log "$name: server up after $(( $(date +%s) - t0 ))s"
   if [[ ! -s "$OUT/items.json" ]]; then
-    python "$TOOLS/screen_windows.py" prepare --samples "$SAMPLES" --out "$OUT/items.json" \
-      --per-side "$PER_SIDE" --base-url "$URL" 2>&1 | tee -a "$OUT/screen.log"
+    read -r -a samples <<< "$SAMPLES"
+    read -r -a prepare_args <<< "${PREPARE_ARGS:-}"
+    python "$TOOLS/screen_windows.py" prepare --samples "${samples[@]}" --out "$OUT/items.json" \
+      --per-side "$PER_SIDE" --base-url "$URL" "${prepare_args[@]}" 2>&1 | tee -a "$OUT/screen.log"
   fi
   python "$TOOLS/screen_windows.py" score --items "$OUT/items.json" \
     --out "$OUT/scores/$name.jsonl" --base-url "$URL" 2>&1 | tee -a "$OUT/screen.log"

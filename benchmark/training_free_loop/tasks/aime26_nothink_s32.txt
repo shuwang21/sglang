@@ -1,0 +1,5 @@
+# Held-out non-thinking AIME 2026 (30 problems). The [9,12) window was picked
+# by screening aime24 + aime25 answers, so this checks whether the gain carries
+# to problems the screen never saw. 32 seeds in two paired chunks of 16.
+aime26_nothink_s0_15|--dataset aime26 --no-thinking --seeds 0 1 2 3 4 5 6 7 8 9 10 11 12 13 14 15 --temperature 0.6 --top-p 0.95 --max-tokens 32768
+aime26_nothink_s16_31|--dataset aime26 --no-thinking --seeds 16 17 18 19 20 21 22 23 24 25 26 27 28 29 30 31 --temperature 0.6 --top-p 0.95 --max-tokens 32768

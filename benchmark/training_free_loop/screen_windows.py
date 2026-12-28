@@ -67,12 +67,15 @@ def prepare(args):
     model = ev.resolve_model(url, None)
     questions, _ = ev.load_questions(
         argparse.Namespace(
-            dataset=args.dataset, limit=None, per_category=None, data_file=None,
+            dataset=args.dataset, limit=None, per_category=None,
+            categories=args.categories, data_file=args.data_file,
             hf_dataset=None, hf_config=None, split=None,
+            lcb_files=args.lcb_files, lcb_start=None, lcb_end=None,
         )
     )
     questions = {q["id"]: q for q in questions}
-    chosen = select(load_rows(args.samples), args.per_side)
+    rows = [r for path in args.samples for r in load_rows(path)]
+    chosen = select(rows, args.per_side)
     items, prompt_ids = [], {}
     for qid, rows in chosen.items():
         if qid not in prompt_ids:
@@ -95,7 +98,7 @@ def prepare(args):
                 dict(id=qid, seed=r["seed"], correct=r["correct"],
                      prompt_len=len(prompt_ids[qid]), input_ids=prompt_ids[qid] + answer)
             )
-    Path(args.out).write_text(json.dumps(dict(samples=str(args.samples), items=items)))
+    Path(args.out).write_text(json.dumps(dict(samples=args.samples, items=items)))
     n_right = sum(i["correct"] for i in items)
     print(f"{len(chosen)} questions, {n_right} right + {len(items) - n_right} wrong answers, "
           f"{sum(len(i['input_ids']) for i in items)} tokens -> {args.out}")
@@ -181,9 +184,13 @@ def main(argv=None):
     parser = argparse.ArgumentParser(description=__doc__.split("\n\n")[0])
     sub = parser.add_subparsers(dest="action", required=True)
     p = sub.add_parser("prepare")
-    p.add_argument("--samples", required=True, help="baseline samples.jsonl")
+    p.add_argument("--samples", required=True, nargs="+",
+                   help="baseline samples.jsonl (several: rows are pooled)")
     p.add_argument("--out", required=True)
     p.add_argument("--dataset", default="aime")
+    p.add_argument("--data-file", help="as eval_gptoss.py, e.g. GPQA csv")
+    p.add_argument("--lcb-files", nargs="+", help="as eval_gptoss.py")
+    p.add_argument("--categories", nargs="+", help="as eval_gptoss.py")
     p.add_argument("--thinking", action=argparse.BooleanOptionalAction, default=False)
     p.add_argument("--per-side", type=int, default=4)
     p.add_argument("--base-url", default="http://127.0.0.1:30000")
