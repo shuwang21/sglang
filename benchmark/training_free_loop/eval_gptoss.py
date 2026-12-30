@@ -27,6 +27,7 @@ Only the Python standard library is needed, plus ``datasets`` for ``run``.
 from __future__ import annotations
 
 import argparse
+import ast
 import contextlib
 import hashlib
 import json
@@ -60,6 +61,13 @@ DATASETS = {
     "aime": None,
     # Release files of livecodebench/code_generation_lite; see lcb.py.
     "livecodebench": None,
+    # 100 problems, integer answers up to ~3e7 (not 0..999); not gated.
+    "beyondaime": ("ByteDance-Seed/BeyondAIME", None, "test"),
+    # Knights and Knaves splits 2ppl..8ppl (the category); see knk.py.
+    "knk": None,
+    # 30 problems, LaTeX answers (fractions, radicals, lists); graded by
+    # symbolic equivalence (benchmark/uno/math_grader.py, needs math-verify).
+    "hmmt_feb25": ("MathArena/hmmt_feb_2025", None, "train"),
 }
 AIME_PARTS = ("aime24", "aime25")
 AIME_YEARS = AIME_PARTS + ("aime26",)
@@ -77,6 +85,22 @@ MATH_PROMPT = (
     "Solve the following math problem. The answer is an integer from 0 to "
     "999. The last line of your response should be of the following format: "
     "'Answer: $NUMBER' (without quotes). Think step by step before "
+    "answering.\n\n{question}"
+)
+
+# Integer-answer problems without the AIME range (BeyondAIME).
+INT_PROMPT = (
+    "Solve the following math problem. The answer is an integer. The last "
+    "line of your response should be of the following format: "
+    "'Answer: $NUMBER' (without quotes). Think step by step before "
+    "answering.\n\n{question}"
+)
+
+# Problems with expression answers (HMMT): the answer goes in \\boxed{}.
+EXPR_PROMPT = (
+    "Solve the following math problem. The last line of your response should "
+    "be of the following format: 'Answer: \\boxed{{ANSWER}}' (without quotes), "
+    "where ANSWER is the final answer in LaTeX. Think step by step before "
     "answering.\n\n{question}"
 )
 
@@ -128,6 +152,44 @@ def _lcb():
     return lcb
 
 
+def _math_grader():
+    """benchmark/uno/math_grader.py; fails here, not mid-run, without
+    math-verify."""
+
+    sys.path.insert(0, str(Path(__file__).resolve().parents[2]))
+    from benchmark.uno import math_grader
+
+    math_grader._require_math_verify()
+    return math_grader
+
+
+def extract_expr(text):
+    """Last \\boxed{...} content, else the rest of the last ``Answer:`` line."""
+
+    if not text:
+        return None
+    boxed = _math_grader().extract_last_boxed_content(text)
+    if boxed:
+        return boxed
+    lines = re.findall(r"(?im)answer\W{0,4}[:：]\s*(.+?)\s*$", text)
+    return (lines[-1].strip().strip("$").strip() or None) if lines else None
+
+
+def expr_equal(predicted, gold):
+    if predicted is None:
+        return False
+    grader = _math_grader()
+    candidates = grader._answer_candidates("\\boxed{" + predicted + "}")
+    return any(grader._compare_answers(c, gold) for c in candidates)
+
+
+def _knk():
+    sys.path.insert(0, str(Path(__file__).resolve().parent))
+    import knk
+
+    return knk
+
+
 def load_questions(args):
     if args.dataset == "livecodebench":
         lcb = _lcb()
@@ -135,9 +197,16 @@ def load_questions(args):
         questions = lcb.load(files, args.lcb_start, args.lcb_end)
         source = dict(path=lcb.REPO, files=files, start=args.lcb_start, end=args.lcb_end)
         return _sample(args, questions), source
+    if args.dataset == "knk":
+        knk = _knk()
+        splits = getattr(args, "knk_splits", None) or list(knk.SPLITS)
+        source = dict(path=knk.REPO, config=knk.CONFIG, splits=splits)
+        return _sample(args, knk.load(splits)), source
 
     from datasets import load_dataset
 
+    if args.dataset == "hmmt_feb25":
+        _math_grader()  # fail in preflight, not after the first request
     if args.dataset == "aime":
         if args.data_file or args.hf_dataset or args.hf_config or args.split:
             raise SystemExit(
@@ -192,6 +261,18 @@ def _to_questions(args, dataset):
             options = None
             gold = str(int(str(pick("answer", "Answer")).strip()))
             category = args.dataset
+        elif args.dataset == "hmmt_feb25":
+            qid = f"hmmt_feb25/{row.get('problem_idx', index)}"
+            question = str(row["problem"]).strip()
+            options, gold = None, str(row["answer"]).strip()
+            types = row.get("problem_type") or []
+            if isinstance(types, str):
+                types = ast.literal_eval(types)
+            category = types[0] if types else "hmmt"
+        elif args.dataset == "beyondaime":
+            qid, question = f"beyondaime/{index}", str(row["problem"]).strip()
+            options, gold = None, str(int(str(row["answer"]).strip()))
+            category = "beyondaime"
         elif args.dataset == "mmlu_pro":
             options = [str(item) for item in row["options"]]
             qid = f"mmlu_pro/{row.get('question_id', index)}"
@@ -203,15 +284,14 @@ def _to_questions(args, dataset):
             options, gold = _gpqa_options(row, qid)
             question = row["Question"].strip()
             category = row.get("High-level domain")
-        questions.append(
-            dict(
-                id=qid,
-                question=question,
-                options=options,
-                gold=gold,
-                category=category,
-            )
+        record = dict(
+            id=qid, question=question, options=options, gold=gold, category=category
         )
+        if args.dataset == "beyondaime":
+            record["kind"] = "int"
+        elif args.dataset == "hmmt_feb25":
+            record["kind"] = "expr"
+        questions.append(record)
     return _sample(args, questions)
 
 
@@ -269,12 +349,24 @@ def run_order(questions, seeds, done):
 def prompt_template(dataset):
     if dataset == "livecodebench":
         return _lcb().TEMPLATE
+    if dataset == "knk":
+        return _knk().TEMPLATE
+    if dataset == "beyondaime":
+        return INT_PROMPT
+    if dataset == "hmmt_feb25":
+        return EXPR_PROMPT
     return MATH_PROMPT if dataset.startswith("aime") else PROMPT
 
 
 def prompt_for(question):
     if question.get("kind") == "code":
         return _lcb().prompt(question)
+    if question.get("kind") == "knk":
+        return _knk().prompt(question)
+    if question.get("kind") == "int":
+        return INT_PROMPT.format(question=question["question"])
+    if question.get("kind") == "expr":
+        return EXPR_PROMPT.format(question=question["question"])
     if question["options"] is None:
         return MATH_PROMPT.format(question=question["question"])
     return build_prompt(question["question"], question["options"])
@@ -318,6 +410,10 @@ def extractor_for(question):
 
     if question.get("kind") == "code":
         return _lcb().extract_code
+    if question.get("kind") == "knk":
+        return _knk().extractor(question["names"])
+    if question.get("kind") == "expr":
+        return extract_expr
     if question["options"] is None:
         return extract_integer
     num_options = len(question["options"])
@@ -462,6 +558,8 @@ def run_pair(args, slots, model, question, seed):
         correct, grade = _lcb().grade(
             question["id"], parsed["predicted"], args.lcb_test_timeout
         )
+    elif question.get("kind") == "expr":
+        correct, grade = expr_equal(parsed["predicted"], question["gold"]), None
     else:
         correct, grade = parsed["predicted"] == question["gold"], None
     return dict(
@@ -496,9 +594,9 @@ def rescore(args):
         dataset = json.loads((Path(directory) / "run_config.json").read_text())[
             "dataset"
         ]
-        if dataset == "livecodebench":
-            raise SystemExit("rescore does not regrade livecodebench")
-        if dataset.startswith("aime"):
+        if dataset in ("livecodebench", "knk", "hmmt_feb25"):
+            raise SystemExit(f"rescore does not regrade {dataset}")
+        if dataset.startswith("aime") or dataset == "beyondaime":
             extract = extract_integer
         else:
             num_options = 4 if dataset == "gpqa" else len(LETTERS)
@@ -1032,6 +1130,9 @@ def main(argv=None):
     )
     run_p.add_argument("--lcb-start", help="livecodebench contest_date >= YYYY-MM-DD")
     run_p.add_argument("--lcb-end", help="livecodebench contest_date < YYYY-MM-DD")
+    run_p.add_argument(
+        "--knk-splits", nargs="+", help="knk splits (default 2ppl..8ppl)"
+    )
     run_p.add_argument(
         "--lcb-test-timeout", type=float, default=6.0, help="seconds per test"
     )

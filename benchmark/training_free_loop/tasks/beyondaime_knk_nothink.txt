@@ -1,0 +1,9 @@
+# Non-thinking BeyondAIME (100 integer-answer problems, harder than AIME) and
+# Knights and Knaves 6-8 people (300 puzzles), paired baseline vs loop. Both
+# are held out from the window screen. BeyondAIME checks the math gain on new,
+# harder problems; KnK checks whether it reaches multi-step logic without math.
+# Chunks of 8 seeds, each a complete paired chunk; first round of both first.
+beyondaime_nothink_s0_7|--dataset beyondaime --no-thinking --seeds 0 1 2 3 4 5 6 7 --temperature 0.6 --top-p 0.95 --max-tokens 32768
+knk678_nothink_s0_3|--dataset knk --knk-splits 6ppl 7ppl 8ppl --no-thinking --seeds 0 1 2 3 --temperature 0.6 --top-p 0.95 --max-tokens 32768
+beyondaime_nothink_s8_15|--dataset beyondaime --no-thinking --seeds 8 9 10 11 12 13 14 15 --temperature 0.6 --top-p 0.95 --max-tokens 32768
+knk678_nothink_s4_7|--dataset knk --knk-splits 6ppl 7ppl 8ppl --no-thinking --seeds 4 5 6 7 --temperature 0.6 --top-p 0.95 --max-tokens 32768

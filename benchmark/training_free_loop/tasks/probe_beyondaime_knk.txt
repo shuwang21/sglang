@@ -1,0 +1,6 @@
+# Difficulty probe, baseline only (BASELINE_ONLY=1): 2 seeds each of
+# non-thinking BeyondAIME, HMMT Feb 2025 and Knights and Knaves 6-8 people, to see where the
+# baseline lands before a paired run. Worth a paired run if it is 0.3-0.85.
+probe_beyondaime_nothink_s2|--dataset beyondaime --no-thinking --seeds 0 1 --temperature 0.6 --top-p 0.95 --max-tokens 32768
+probe_hmmt_feb25_nothink_s2|--dataset hmmt_feb25 --no-thinking --seeds 0 1 --temperature 0.6 --top-p 0.95 --max-tokens 32768
+probe_knk678_nothink_s2|--dataset knk --knk-splits 6ppl 7ppl 8ppl --no-thinking --seeds 0 1 --temperature 0.6 --top-p 0.95 --max-tokens 32768
