@@ -12,7 +12,7 @@
 #      wheel that python/pyproject.toml depends on
 #   4. CUDA_HOME from that wheel, with the symlinks JIT links need
 #   5. ~/env.sh (PATH, HF_HOME, CUDA_HOME, venv); source it in every shell
-#   6. checks, then the model and AIME downloads (anonymous)
+#   6. checks, then the model and eval dataset downloads (anonymous)
 #
 # Env: REPO_URL, BRANCH (shuwang21/layer-boundary-model),
 #      DIR (~/layer-boundary-model), HF_HOME (~/hf_cache),
@@ -74,7 +74,8 @@ CMAKE="$(command -v cmake)"
 export CMAKE
 "$CMAKE" --version | head -n 1
 uv pip install -e python
-uv pip install datasets "huggingface-hub[cli]"
+# math-verify grades free-form answers (hmmt_feb25, via benchmark/uno/math_grader.py).
+uv pip install datasets "huggingface-hub[cli]" "math-verify[antlr4_13_2]"
 
 step "4. CUDA_HOME from the cuda-toolkit wheel"
 CUDA_HOME="$(python - <<'EOF'
@@ -147,8 +148,16 @@ if [[ "${SKIP_DOWNLOAD:-0}" != 1 ]]; then
   hf download "$MODEL" > /dev/null
   python - <<'EOF'
 from datasets import load_dataset
-for name in ("HuggingFaceH4/aime_2024", "MathArena/aime_2025"):
-    print(name, load_dataset(name, split="train"))
+for name, config, split in (
+    ("HuggingFaceH4/aime_2024", None, "train"),
+    ("MathArena/aime_2025", None, "train"),
+    ("math-ai/aime26", None, "test"),
+    ("ByteDance-Seed/BeyondAIME", None, "test"),
+    ("MathArena/hmmt_feb_2025", None, "train"),
+    ("K-and-K/knights-and-knaves", "test", "6ppl"),
+):
+    print(name, split, len(load_dataset(name, config, split=split)))
+import math_verify  # noqa: F401
 EOF
 fi
 
