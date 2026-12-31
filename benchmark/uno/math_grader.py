@@ -5,11 +5,30 @@ from __future__ import annotations
 import re
 from typing import Any
 
+import threading
+
 try:
-    from math_verify import parse, verify
+    from math_verify import parse as _mv_parse
+    from math_verify import verify as _mv_verify
 except ModuleNotFoundError:  # Allow CLI help without optional eval dependencies.
     parse = None
     verify = None
+else:
+    # math-verify's timeout uses signal.alarm, which raises off the main
+    # thread; eval scripts grade inside thread pools, so drop the timeout
+    # there.
+    def _in_main_thread() -> bool:
+        return threading.current_thread() is threading.main_thread()
+
+    def parse(text, **kwargs):
+        if not _in_main_thread():
+            kwargs.setdefault("parsing_timeout", None)
+        return _mv_parse(text, **kwargs)
+
+    def verify(gold, target, **kwargs):
+        if not _in_main_thread():
+            kwargs.setdefault("timeout_seconds", None)
+        return _mv_verify(gold, target, **kwargs)
 
 
 def _require_math_verify() -> None:
