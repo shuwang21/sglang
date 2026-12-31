@@ -1,0 +1,8 @@
+# Thinking-mode BeyondAIME (100 problems, held out), paired baseline vs loop.
+# Non-thinking gave +6.0 (46/16 questions). Thinking AIME 2026 sat near 0.93
+# with errors almost all truncations at 32768, so this uses harder problems and
+# 60000 tokens (server context is 65536). Chunks of 4 seeds, each a complete
+# paired chunk; stop after any chunk and the finished ones still count.
+beyondaime_think_s0_3|--dataset beyondaime --seeds 0 1 2 3 --temperature 0.6 --top-p 0.95 --max-tokens 60000
+beyondaime_think_s4_7|--dataset beyondaime --seeds 4 5 6 7 --temperature 0.6 --top-p 0.95 --max-tokens 60000
+beyondaime_think_s8_11|--dataset beyondaime --seeds 8 9 10 11 --temperature 0.6 --top-p 0.95 --max-tokens 60000
