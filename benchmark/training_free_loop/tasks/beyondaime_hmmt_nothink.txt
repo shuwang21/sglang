@@ -1,0 +1,9 @@
+# Non-thinking BeyondAIME (100 integer-answer problems) and HMMT Feb 2025
+# (30 free-form answers), paired baseline vs loop. Both are held out from the
+# window screen. Baseline probe (2 seeds): BeyondAIME 0.50, HMMT 0.63.
+# Knights and Knaves was dropped: baseline 0.98, no room to improve.
+# Each line is a complete paired chunk; first round of both first.
+beyondaime_nothink_s0_7|--dataset beyondaime --no-thinking --seeds 0 1 2 3 4 5 6 7 --temperature 0.6 --top-p 0.95 --max-tokens 32768
+hmmt_feb25_nothink_s0_15|--dataset hmmt_feb25 --no-thinking --seeds 0 1 2 3 4 5 6 7 8 9 10 11 12 13 14 15 --temperature 0.6 --top-p 0.95 --max-tokens 32768
+beyondaime_nothink_s8_15|--dataset beyondaime --no-thinking --seeds 8 9 10 11 12 13 14 15 --temperature 0.6 --top-p 0.95 --max-tokens 32768
+hmmt_feb25_nothink_s16_31|--dataset hmmt_feb25 --no-thinking --seeds 16 17 18 19 20 21 22 23 24 25 26 27 28 29 30 31 --temperature 0.6 --top-p 0.95 --max-tokens 32768
