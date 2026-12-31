@@ -68,6 +68,12 @@ DATASETS = {
     # 30 problems, LaTeX answers (fractions, radicals, lists); graded by
     # symbolic equivalence (benchmark/uno/math_grader.py, needs math-verify).
     "hmmt_feb25": ("MathArena/hmmt_feb_2025", None, "train"),
+    # BIG-Bench Extra Hard, logic tasks by default (the task is the
+    # category); see bbeh.py.
+    "bbeh": None,
+    # OlympiadBench physics, 199 text-only single-answer problems (the
+    # subfield is the category); see olympiad_physics.py. Needs math-verify.
+    "olympiad_physics": None,
 }
 AIME_PARTS = ("aime24", "aime25")
 AIME_YEARS = AIME_PARTS + ("aime26",)
@@ -190,6 +196,20 @@ def _knk():
     return knk
 
 
+def _bbeh():
+    sys.path.insert(0, str(Path(__file__).resolve().parent))
+    import bbeh
+
+    return bbeh
+
+
+def _olympiad():
+    sys.path.insert(0, str(Path(__file__).resolve().parent))
+    import olympiad_physics
+
+    return olympiad_physics
+
+
 def load_questions(args):
     if args.dataset == "livecodebench":
         lcb = _lcb()
@@ -202,6 +222,16 @@ def load_questions(args):
         splits = getattr(args, "knk_splits", None) or list(knk.SPLITS)
         source = dict(path=knk.REPO, config=knk.CONFIG, splits=splits)
         return _sample(args, knk.load(splits)), source
+    if args.dataset == "bbeh":
+        bbeh = _bbeh()
+        tasks = getattr(args, "bbeh_tasks", None) or list(bbeh.LOGIC_TASKS)
+        source = dict(path=bbeh.REPO, file=bbeh.FILENAME, tasks=tasks)
+        return _sample(args, bbeh.load(tasks)), source
+    if args.dataset == "olympiad_physics":
+        _math_grader()  # fail in preflight, not after the first request
+        olympiad = _olympiad()
+        source = dict(path=olympiad.REPO, file=olympiad.DATA_FILE)
+        return _sample(args, olympiad.load()), source
 
     from datasets import load_dataset
 
@@ -355,6 +385,10 @@ def prompt_template(dataset):
         return INT_PROMPT
     if dataset == "hmmt_feb25":
         return EXPR_PROMPT
+    if dataset == "bbeh":
+        return _bbeh().TEMPLATE
+    if dataset == "olympiad_physics":
+        return "OlympiadBench physics prompt (olympiad_physics.prompt)"
     return MATH_PROMPT if dataset.startswith("aime") else PROMPT
 
 
@@ -363,6 +397,10 @@ def prompt_for(question):
         return _lcb().prompt(question)
     if question.get("kind") == "knk":
         return _knk().prompt(question)
+    if question.get("kind") == "bbeh":
+        return _bbeh().prompt(question)
+    if question.get("kind") == "olympiad":
+        return _olympiad().prompt(question)
     if question.get("kind") == "int":
         return INT_PROMPT.format(question=question["question"])
     if question.get("kind") == "expr":
@@ -412,7 +450,9 @@ def extractor_for(question):
         return _lcb().extract_code
     if question.get("kind") == "knk":
         return _knk().extractor(question["names"])
-    if question.get("kind") == "expr":
+    if question.get("kind") == "bbeh":
+        return _bbeh().extract
+    if question.get("kind") in ("expr", "olympiad"):
         return extract_expr
     if question["options"] is None:
         return extract_integer
@@ -560,6 +600,11 @@ def run_pair(args, slots, model, question, seed):
         )
     elif question.get("kind") == "expr":
         correct, grade = expr_equal(parsed["predicted"], question["gold"]), None
+    elif question.get("kind") == "bbeh":
+        correct, grade = _bbeh().correct(parsed["predicted"], question["gold"]), None
+    elif question.get("kind") == "olympiad":
+        correct = _olympiad().correct(parsed["predicted"], question, _math_grader())
+        grade = None
     else:
         correct, grade = parsed["predicted"] == question["gold"], None
     return dict(
@@ -594,7 +639,7 @@ def rescore(args):
         dataset = json.loads((Path(directory) / "run_config.json").read_text())[
             "dataset"
         ]
-        if dataset in ("livecodebench", "knk", "hmmt_feb25"):
+        if dataset in ("livecodebench", "knk", "hmmt_feb25", "bbeh", "olympiad_physics"):
             raise SystemExit(f"rescore does not regrade {dataset}")
         if dataset.startswith("aime") or dataset == "beyondaime":
             extract = extract_integer
@@ -1132,6 +1177,11 @@ def main(argv=None):
     run_p.add_argument("--lcb-end", help="livecodebench contest_date < YYYY-MM-DD")
     run_p.add_argument(
         "--knk-splits", nargs="+", help="knk splits (default 2ppl..8ppl)"
+    )
+    run_p.add_argument(
+        "--bbeh-tasks",
+        nargs="+",
+        help="bbeh tasks, spaces as underscores (default bbeh.LOGIC_TASKS)",
     )
     run_p.add_argument(
         "--lcb-test-timeout", type=float, default=6.0, help="seconds per test"

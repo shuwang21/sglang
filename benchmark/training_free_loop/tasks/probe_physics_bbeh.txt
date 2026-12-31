@@ -1,0 +1,8 @@
+# Difficulty probe, baseline only (BASELINE_ONLY=1), 2 seeds each, non-thinking:
+# do the math gains reach other reasoning? OlympiadBench physics (199 problems,
+# multi-step calculation that is not competition math) and the BBEH logic tasks
+# (50 of 200 per task: boolean expressions, web of lies, zebra puzzles,
+# boardgame qa, dyck languages, shuffled objects). Worth a paired run where the
+# baseline is 0.3-0.85; the report splits BBEH by task.
+probe_olympiad_physics_nothink_s2|--dataset olympiad_physics --no-thinking --seeds 0 1 --temperature 0.6 --top-p 0.95 --max-tokens 32768
+probe_bbeh_logic_nothink_s2|--dataset bbeh --per-category 50 --no-thinking --seeds 0 1 --temperature 0.6 --top-p 0.95 --max-tokens 32768

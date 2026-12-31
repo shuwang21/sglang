@@ -157,6 +157,9 @@ for name, config, split in (
     ("K-and-K/knights-and-knaves", "test", "6ppl"),
 ):
     print(name, split, len(load_dataset(name, config, split=split)))
+print("olympiad_physics", len(load_dataset("parquet", data_files="hf://datasets/Hothan/OlympiadBench/OlympiadBench/OE_TO_physics_en_COMP/OE_TO_physics_en_COMP.parquet", split="train")))
+from huggingface_hub import hf_hub_download
+print("bbeh", hf_hub_download("BBEH/bbeh", "bbeh_data.json", repo_type="dataset"))
 import math_verify  # noqa: F401
 EOF
 fi

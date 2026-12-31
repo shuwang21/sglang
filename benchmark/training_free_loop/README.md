@@ -45,6 +45,8 @@ the loop runs second. `BASELINE_ONLY=1` skips the loop arm. Reports go to
 | `screen_windows.sh`, `screen_windows.py` | Screens loop configs (`tasks/window_screen.txt`) by teacher-forced likelihood of a finished baseline's right vs wrong answers: one eager server start and a few minutes of prefill per config. |
 | `lcb.py` | Loads LiveCodeBench and grades it by running the tests in subprocesses. |
 | `knk.py` | Loads Knights and Knaves logic puzzles (`--dataset knk`) and grades the full knight / knave assignment. |
+| `bbeh.py` | Loads BIG-Bench Extra Hard (`--dataset bbeh`, logic tasks by default, `--bbeh-tasks` to pick) and grades with the official BBEH matching. |
+| `olympiad_physics.py` | Loads OlympiadBench physics (`--dataset olympiad_physics`, 199 text-only single-answer problems) and grades numbers within the problem's error and expressions with math-verify. |
 | `tasks/*.txt` | One task per line: `name\|eval_gptoss.py args`. |
 
 ## Results (thinking unless noted, max 32k tokens, temperature 0.6, top-p 0.95)
