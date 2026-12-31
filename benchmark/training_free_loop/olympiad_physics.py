@@ -99,6 +99,11 @@ def _clean(text):
         text = text.replace(old, new)
     if "=" in text:
         text = text.split("=")[-1]
+    # Notation variants the reference answers mix freely.
+    text = re.sub(r"\^\s*\{\s*\\prime\s*\}|\^\s*\\prime|'", "_{prime}", text)
+    text = re.sub(r"\\ln\b", r"\\log", text)
+    text = re.sub(r"k_\{?\s*(?:B|\\mathrm\{B\}|\\text\{B\})\s*\}?", "k", text)
+    text = re.sub(r"\\(?:mathbf|vec|boldsymbol)\s*\{([^{}]*)\}", r"\1", text)
     return text.strip().strip(".,;").strip()
 
 

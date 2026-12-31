@@ -1,0 +1,9 @@
+# Non-thinking OlympiadBench physics (199 text-only numeric/expression
+# problems) and BBEH logic (6 tasks x 200), paired baseline vs loop.
+# Baseline probe (2 seeds): physics 0.53, BBEH 0.69 (shuffled_objects 0.33,
+# dyck 0.60, zebra 0.76, boolean 0.79, web_of_lies 0.82, boardgame 0.83).
+# Each line is a complete paired chunk; first round of both first.
+olympiad_physics_nothink_s0_7|--dataset olympiad_physics --no-thinking --seeds 0 1 2 3 4 5 6 7 --temperature 0.6 --top-p 0.95 --max-tokens 32768
+bbeh_logic_nothink_s0_1|--dataset bbeh --no-thinking --seeds 0 1 --temperature 0.6 --top-p 0.95 --max-tokens 32768
+olympiad_physics_nothink_s8_15|--dataset olympiad_physics --no-thinking --seeds 8 9 10 11 12 13 14 15 --temperature 0.6 --top-p 0.95 --max-tokens 32768
+bbeh_logic_nothink_s2_3|--dataset bbeh --no-thinking --seeds 2 3 --temperature 0.6 --top-p 0.95 --max-tokens 32768
