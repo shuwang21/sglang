@@ -86,8 +86,10 @@ class LoopRule(Protocol):
         hidden_states: torch.Tensor,
         forward_batch: ForwardBatch,
         run_pass: RunPass,
+        layers: Sequence[torch.nn.Module] = (),
     ) -> torch.Tensor:
-        """The window's output, from its input ``hidden_states``."""
+        """The window's output, from its input ``hidden_states``. ``layers``
+        are the window's physical layers, which ``run_pass`` runs."""
 
 
 class LayerCallContract(msgspec.Struct, frozen=True, kw_only=True):
@@ -307,6 +309,7 @@ class LoopedLayerList(torch.nn.ModuleList):
             hidden_states=hidden_states,
             forward_batch=forward_batch,
             run_pass=self._pass_runner(window, signature, args, kwargs),
+            layers=[self.physical(i) for i in range(window.start, window.end)],
         )
 
     def _check_layer_independent(self, arguments: Dict[str, Any]) -> None:

@@ -1,7 +1,11 @@
 """Experimental TFL for DeepSeek V4.1 layers with only ordinary SWA writes."""
 
 from sglang.srt.layers.utils.looped_layers import LayerCallContract, StackLoop
-from sglang.srt.layers.utils.training_free_loop import TrainingFreeLoop, anchored_euler
+from sglang.srt.layers.utils.training_free_loop import (
+    TrainingFreeLoop,
+    anchored_euler,
+    pinned_routing,
+)
 
 
 def validate_execution(cfg):
@@ -67,7 +71,11 @@ def make_mhc_loop(config, hf):
 
 
 class MhcLoop(TrainingFreeLoop, frozen=True, kw_only=True):
-    def run_window(self, *, window, hidden_states, forward_batch, run_pass):
+    def run_window(self, *, window, hidden_states, forward_batch, run_pass, layers=()):
+        with pinned_routing(layers, self.config.pin_routing) as pin:
+            return self._run_window(window, hidden_states, forward_batch, run_pass, pin)
+
+    def _run_window(self, window, hidden_states, forward_batch, run_pass, pin):
         import torch
 
         from sglang.srt.layers.layer_boundary.residual import batch
@@ -84,6 +92,8 @@ class MhcLoop(TrainingFreeLoop, frozen=True, kw_only=True):
         live = materialize(hidden_states, forward_batch)
         entry = batch.snapshot(live, forward_batch)
         first = materialize(run_pass(live), forward_batch)
+        # Later passes reuse the routing this pass chose, when pinned.
+        pin.check_recorded(entry.residual.shape[0])
         last_pre = first.pre
 
         def replay(rows):

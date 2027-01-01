@@ -667,12 +667,31 @@ class MoEGate(nn.Module):
         self.rocm_router_max_tokens = (
             _hip_moe.router_max_tokens(self, config, is_hash_moe) if _is_hip else -1
         )
+        # Set only while a training-free loop pins this layer's routing (see
+        # training_free_loop.pinned_routing); an instance attribute, so the
+        # None check stays traceable.
+        self.routing_pin = None
 
     def forward(
         self,
         hidden_states,
         gemm_output_zero_allocator: BumpAllocator = None,
         forward_batch: ForwardBatch = None,
+    ):
+        pin = self.routing_pin
+        if pin is None:
+            return self._router_logits(hidden_states, gemm_output_zero_allocator)
+        if pin.logits is None:
+            pin.logits = self._router_logits(
+                hidden_states, gemm_output_zero_allocator
+            ).clone()
+        # A copy, in case a top-k kernel writes its logits in place.
+        return pin.logits.clone()
+
+    def _router_logits(
+        self,
+        hidden_states,
+        gemm_output_zero_allocator: BumpAllocator = None,
     ):
         if self.weight.dtype == torch.float32:
             return F.linear(hidden_states.float(), self.weight)

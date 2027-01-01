@@ -1,0 +1,9 @@
+# Non-thinking BeyondAIME with the paper's MoE recipe: layer mode with pinned
+# routing (each layer iterated k times on the expert mixture of its first
+# pass). Run with
+#   LOOP_CONFIG='{"start":9,"end":12,"experimental_mhc":true,"k":2,"anchor_beta":0.35,"mode":"layer","pin_routing":true,"cache_strategy":"last_iteration"}'
+# Reference, same window as block k=3 without pinning: 0.503 -> 0.563 (+6.0,
+# 16 seeds, questions 46/16).
+# Each line is a complete paired chunk.
+beyondaime_nothink_s0_7|--dataset beyondaime --no-thinking --seeds 0 1 2 3 4 5 6 7 --temperature 0.6 --top-p 0.95 --max-tokens 32768
+beyondaime_nothink_s8_15|--dataset beyondaime --no-thinking --seeds 8 9 10 11 12 13 14 15 --temperature 0.6 --top-p 0.95 --max-tokens 32768

@@ -231,3 +231,122 @@ class TestMhcLoop(unittest.TestCase):
             torch.testing.assert_close(live.residual, x)
             torch.testing.assert_close(live.pre, pre)
             self.assertIsNone(batch.stream_of(fb).pending)
+
+
+def _gate():
+    """A real MoEGate without weights; each test stubs its router."""
+    from sglang.srt.models.deepseek_v2 import MoEGate
+
+    gate = MoEGate.__new__(MoEGate)
+    torch.nn.Module.__init__(gate)
+    gate.routing_pin = None
+    return gate
+
+
+class _MoeLayer(torch.nn.Module):
+    """Routes on its input, then adds the chosen logits to the streams."""
+
+    def __init__(self, idx):
+        super().__init__()
+        self.idx = idx
+        self.calls_gate = True
+        self.gate = _gate()
+
+    def forward(
+        self, positions, hidden_states, input_ids, forward_batch, input_ids_global
+    ):
+        state = hidden_states
+        rows, pre = state.residual, state.pre
+        state.release()
+        if self.calls_gate:
+            logits = self.gate(rows.sum(-1))
+        else:
+            logits = torch.zeros(rows.shape[:2])
+        forward_batch.routes.append((self.idx, logits))
+        out = rows * 2 + logits.unsqueeze(-1) + pre.unsqueeze(-1)
+        return batch.set_written(HcState(out, rows.mean(-1)), forward_batch)
+
+
+class TestPinRouting(unittest.TestCase):
+    def _run(self, mode, pin, layers=None):
+        from sglang.srt.models.deepseek_v2 import MoEGate
+
+        cfg = LoopConfig(
+            start=2,
+            end=4,
+            k=3,
+            mode=mode,
+            anchor_beta=0.35,
+            cache_strategy="last",
+            pin_routing=pin,
+            experimental_mhc=True,
+        )
+        modules = layers or [_MoeLayer(i) for i in range(4)]
+        stack = with_loop_windows(
+            torch.nn.ModuleList(modules),
+            stack_loop_for_model(cfg, _hf()),
+            num_hidden_layers=4,
+            start_layer=0,
+            end_layer=4,
+        )
+        fb = SimpleNamespace(forward_mode=ForwardMode.EXTEND, routes=[])
+        x = torch.arange(12, dtype=torch.float32).reshape(2, 2, 3)
+        live = batch.set_written(HcState(x, torch.full((2, 2), 0.5)), fb)
+        with patch.object(
+            MoEGate,
+            "_router_logits",
+            autospec=True,
+            side_effect=lambda self, h, *_: h * 0.1,
+        ) as router:
+            for i in (2, 3):
+                live = stack[i](
+                    positions=None,
+                    hidden_states=live,
+                    input_ids=None,
+                    forward_batch=fb,
+                    input_ids_global=None,
+                )
+        return fb.routes, router.call_count, modules
+
+    def test_pinned_passes_reuse_first_logits(self):
+        for mode in ("block", "layer"):
+            with self.subTest(mode=mode):
+                routes, computed, modules = self._run(mode, pin=True)
+                # k=3 iterations plus the cache pass, for each of two layers.
+                self.assertEqual(len(routes), 8)
+                # Each layer's router runs once per window.
+                self.assertEqual(computed, 2)
+                for idx in (2, 3):
+                    mine = [r for i, r in routes if i == idx]
+                    for route in mine[1:]:
+                        torch.testing.assert_close(route, mine[0])
+                for layer in modules:
+                    self.assertIsNone(layer.gate.routing_pin)
+
+    def test_unpinned_passes_route_again(self):
+        routes, computed, _ = self._run("layer", pin=False)
+        self.assertEqual(computed, len(routes))
+        mine = [r for i, r in routes if i == 2]
+        self.assertFalse(torch.equal(mine[0], mine[1]))
+
+    def test_first_pass_is_unchanged(self):
+        pinned, _, _ = self._run("block", pin=True)
+        free, _, _ = self._run("block", pin=False)
+        torch.testing.assert_close(pinned[0][1], free[0][1])
+        torch.testing.assert_close(pinned[1][1], free[1][1])
+
+    def test_rejects_unpinnable_windows(self):
+        layers = [_MoeLayer(i) for i in range(4)]
+        layers[2].calls_gate = False
+        with self.assertRaises(NotImplementedError):
+            self._run("block", pin=True, layers=layers)
+        for layer in layers:
+            self.assertIsNone(layer.gate.routing_pin)
+        dense = [_MoeLayer(i) for i in range(4)]
+        del dense[2].gate
+        with self.assertRaises(NotImplementedError):
+            self._run("layer", pin=True, layers=dense)
+
+    def test_pin_routing_needs_the_mhc_loop(self):
+        with self.assertRaises(ValueError):
+            stack_loop_for_model(LoopConfig(start=2, end=4, pin_routing=True), _hf())

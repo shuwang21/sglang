@@ -22,6 +22,11 @@ This model's source layers are 2, 8, 14 and 20, its index sources also include
 24, 28, 32 and 36, and its Engram layers are 1 and 14. Override the window with
 `LOOP_CONFIG`.
 
+`"pin_routing":true` keeps each MoE layer's routing from the window's first
+pass: later passes reuse its router logits, so the expert ids and weights stay
+fixed. The paper does this in layer mode (`"mode":"layer"`). Without it, every
+pass routes again from its own input.
+
 ## Run
 
 ```bash

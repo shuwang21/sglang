@@ -37,6 +37,13 @@ for ``"last"``. Recomputing instead of copying keeps the KV pool layout out of
 this module. ``"last_iteration"`` (default) skips the pass, so the cache keeps
 the last iteration's K/V.
 
+Routing (``pin_routing``, DeepSeek V4.1 only): the paper's layer mode
+computes each MoE layer's gating once and applies the same expert mixture on
+every iteration. With ``pin_routing`` the router runs on a window's first pass
+and every later pass of that window (iterations and the cache pass) reuses its
+logits, so the expert ids and weights do not change. Off, every pass routes
+again from its own input.
+
 Window interface: a window starts from the complete residual stream (``R + P``
 summed by ``snapshot``) and every iteration starts from a written stream
 (``set_written``), so the rows a window reads and returns have one layout.
@@ -44,6 +51,7 @@ summed by ``snapshot``) and every iteration starts from a written stream
 
 from __future__ import annotations
 
+import contextlib
 import logging
 from typing import (
     TYPE_CHECKING,
@@ -86,6 +94,7 @@ class LoopConfig(msgspec.Struct, frozen=True, kw_only=True, forbid_unknown_field
     # "bypass" loops prefill only (its setting for loglikelihood evaluations).
     decode_mode: Literal["full", "bypass"] = "full"
     cache_strategy: Literal["first", "last", "last_iteration"] = "last_iteration"
+    pin_routing: bool = False
 
     experimental_mhc: bool = False
 
@@ -146,6 +155,8 @@ def stack_loop_for_model(config: LoopConfig, hf_config) -> StackLoop:
         from sglang.srt.layers.utils.deepseek_v41_loop import make_mhc_loop
 
         return make_mhc_loop(config, hf_config)
+    if config.pin_routing:
+        raise ValueError("pin_routing is only implemented with experimental_mhc")
     contract = loopable_call_contract(hf_config.architectures or [])
     return StackLoop(rule=TrainingFreeLoop(config=config), contract=contract)
 
@@ -183,6 +194,59 @@ def anchored_euler(
     return torch.lerp(x, first, anchor_beta)
 
 
+class _PinSlot:
+    """One gate's router logits, set by the window's first pass."""
+
+    __slots__ = ("logits",)
+
+    def __init__(self):
+        self.logits: Optional[torch.Tensor] = None
+
+
+class _PinnedRouting:
+    def __init__(self, slots: Sequence[_PinSlot]):
+        self._slots = slots
+
+    def check_recorded(self, num_rows: int) -> None:
+        """Raise unless the first pass set every gate's logits: an MoE path
+        that routes without calling its gate module cannot be pinned."""
+
+        if num_rows and any(slot.logits is None for slot in self._slots):
+            raise NotImplementedError(
+                "pin_routing: an MoE layer in the window routed without its gate "
+                "module, so its routing cannot be pinned"
+            )
+
+
+@contextlib.contextmanager
+def pinned_routing(layers: Sequence[torch.nn.Module], enabled: bool):
+    """Pin the routing of ``layers`` for one window: each MoE gate (a module
+    with a ``routing_pin`` attribute) keeps the router logits of its first
+    call and returns them on every later call, until the window ends."""
+
+    if not enabled:
+        yield _PinnedRouting(())
+        return
+    gates = []
+    for layer in layers:
+        found = [m for m in layer.modules() if hasattr(m, "routing_pin")]
+        if not found:
+            raise NotImplementedError(
+                f"pin_routing: no MoE gate to pin in {type(layer).__name__}"
+            )
+        gates += found
+    slots = [_PinSlot() for _ in gates]
+    for gate, slot in zip(gates, slots):
+        if gate.routing_pin is not None:
+            raise RuntimeError("pin_routing: a gate is already pinned")
+        gate.routing_pin = slot
+    try:
+        yield _PinnedRouting(slots)
+    finally:
+        for gate in gates:
+            gate.routing_pin = None
+
+
 class TrainingFreeLoop(msgspec.Struct, frozen=True, kw_only=True):
     """The loop rule for one ``LoopConfig``."""
 
@@ -217,6 +281,7 @@ class TrainingFreeLoop(msgspec.Struct, frozen=True, kw_only=True):
         hidden_states: torch.Tensor,
         forward_batch: ForwardBatch,
         run_pass: RunPass,
+        layers: Sequence[torch.nn.Module] = (),
     ) -> torch.Tensor:
         from sglang.srt.layers.layer_boundary.residual import batch as residual_batch
 
@@ -267,5 +332,6 @@ __all__ = [
     "check_loop_placement",
     "configured_stack_loop",
     "parse_loop_config",
+    "pinned_routing",
     "unsupported_with",
 ]
