@@ -1,0 +1,9 @@
+# More seeds of thinking BeyondAIME at reasoning effort 25, paired baseline vs loop.
+# Seeds 0-7: 0.824 -> 0.839 (+1.5), rows 46/58, questions 19/12, p=0.28.
+# Effort low (50) s0_3 was +0.0 and the default (75) -0.9, so effort 25 is where
+# thinking still gains; 8 more seeds to see whether it holds.
+# Each line is a complete paired chunk (~70 min on 4 GPUs); effort 5 last, if
+# time is left.
+beyondaime_think_e25_s8_11|--dataset beyondaime --reasoning-effort 25 --seeds 8 9 10 11 --temperature 0.6 --top-p 0.95 --max-tokens 60000
+beyondaime_think_e25_s12_15|--dataset beyondaime --reasoning-effort 25 --seeds 12 13 14 15 --temperature 0.6 --top-p 0.95 --max-tokens 60000
+beyondaime_think_e5_s0_3|--dataset beyondaime --reasoning-effort 5 --seeds 0 1 2 3 --temperature 0.6 --top-p 0.95 --max-tokens 60000
