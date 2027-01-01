@@ -1,0 +1,10 @@
+# Thinking BeyondAIME at lower reasoning effort, paired baseline vs loop.
+# Non-thinking: +6.0 (16 seeds). Thinking at the default effort (high = 75):
+# -0.9 (12 seeds), with 68/100 questions always right and the rest at
+# 30k-55k tokens. Lower effort sits between the two: shorter traces and more
+# questions with room, to see where the gain goes away.
+# Each line is a complete paired chunk; first round of both first.
+beyondaime_think_e25_s0_3|--dataset beyondaime --reasoning-effort 25 --seeds 0 1 2 3 --temperature 0.6 --top-p 0.95 --max-tokens 60000
+beyondaime_think_low_s0_3|--dataset beyondaime --reasoning-effort low --seeds 0 1 2 3 --temperature 0.6 --top-p 0.95 --max-tokens 60000
+beyondaime_think_e25_s4_7|--dataset beyondaime --reasoning-effort 25 --seeds 4 5 6 7 --temperature 0.6 --top-p 0.95 --max-tokens 60000
+beyondaime_think_low_s4_7|--dataset beyondaime --reasoning-effort low --seeds 4 5 6 7 --temperature 0.6 --top-p 0.95 --max-tokens 60000
